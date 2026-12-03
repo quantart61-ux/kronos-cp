@@ -40,8 +40,12 @@ def main(t1, c):
             keep = set()
             for a, n in hs:
                 keep.update(range(max(1, a - CTX), min(len(src), a + max(n, 1) + CTX) + 1))
-            body = [f"{i}: {src[i-1]}" for i in sorted(keep)]
-            r.append(f"\n===== {f} (source, lines around the change; line numbers shown) =====\n" + "\n".join(body))
+            body, prev = [], 0
+            for i in sorted(keep):
+                if prev and i != prev + 1:
+                    body.append("... (lines omitted) ...")
+                body.append(src[i - 1]); prev = i
+            r.append(f"\n===== {f} (source, parts around the change; text is exact, no line numbers) =====\n" + "\n".join(body))
         return "".join(r)
     text = "".join(parts) + render(False)
     mode = "whole"
