@@ -56,3 +56,13 @@ split in the report itself. They are labelled EXTERNAL_UNVERIFIED until a same-t
 My first guess, "PATH too small on WSL", was wrong; the evidence was in the stderr that the selftest did not print.
 Fix: paths relative to the script file, stderr printed when the runner prints nothing; checked by running from `/home/claude`.
 Rule: run a new test from a different working directory before calling it done.
+
+## L10. The first real T10 run measured nothing (2026-12-03)
+Owner WSL run, nemotron free model: `t10_slice.jsonl` empty, `t10_full.jsonl` one line (555a199, FAIL, 3x REJECTED_PATH);
+4 tasks wrote no record. Reproduced with a fake server returning `content: null`: `extract_diff(None)` raised TypeError and the
+runner died without a record (hypothesis for the real run: a reasoning model spent its tokens and returned no content; the real
+replies were not stored, so this is NOT confirmed). The run says nothing about slicing. Fixes: empty reply = `EMPTY_REPLY` (a
+model failure, retried), reply head + `finish_reason` + usage stored per turn, unexpected exception = `RUNNER_ERROR` record,
+`KRONOS_MAX_TOKENS` env. Mutation (remove the EMPTY_REPLY branch) turns the `none` selftest case red.
+Rule: a run that loses tasks silently is worse than one that fails loudly; keep the raw evidence of every turn.
+Not covered by a test: the RUNNER_ERROR branch itself.

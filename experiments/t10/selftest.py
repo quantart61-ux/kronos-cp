@@ -22,7 +22,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers["content-length"]))
         m = MODE["m"]
-        body = {"error": {"message": "cooldown"}} if m == "error" else {"choices": [{"message": {"content": {
+        body = {"error": {"message": "cooldown"}} if m == "error" else {"choices": [{"finish_reason": "length", "message": {"content": None if m == "none" else {
             "real": "```diff\n" + real + "```", "tests": "```diff\n" + test_edit + "```", "junk": "no diff here", "stale": "```diff\n" + stale + "```"}[m]}}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
         b = json.dumps(body).encode()
@@ -37,7 +37,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 import os
 env = {**os.environ, "KRONOS_BASE": f"http://127.0.0.1:{srv.server_port}/v1", "OMNIROUTE_API_KEY": "fake"}
 expect = {"real": ("PASS", ["APPLIED"]), "tests": ("FAIL", ["REJECTED_PATH"] * 3),
-          "junk": ("FAIL", ["REJECTED_PATH"] * 3), "stale": ("FAIL", ["DOES_NOT_APPLY"] * 3), "error": ("API_ERROR", [None])}
+          "junk": ("FAIL", ["REJECTED_PATH"] * 3), "stale": ("FAIL", ["DOES_NOT_APPLY"] * 3), "none": ("FAIL", ["EMPTY_REPLY"] * 3), "error": ("API_ERROR", [None])}
 bad = 0
 for mode, (verdict, patches) in expect.items():
     MODE["m"] = mode

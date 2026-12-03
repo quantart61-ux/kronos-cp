@@ -28,14 +28,15 @@ def sh(cmd, cwd, timeout=900):
 def ask(model, messages):
     req = urllib.request.Request(os.environ.get("KRONOS_BASE", "http://127.0.0.1:20128/v1") + "/chat/completions",
                                  data=json.dumps({"model": model, "messages": messages, "stream": False,
-                                                  "max_tokens": 4000}).encode(),
+                                                  "max_tokens": int(os.environ.get("KRONOS_MAX_TOKENS", "4000"))}).encode(),
                                  headers={"content-type": "application/json",
                                           "authorization": "Bearer " + os.environ.get("OMNIROUTE_API_KEY", "")})
     with urllib.request.urlopen(req, timeout=300) as r:
         j = json.loads(r.read())
     if "error" in j:
         raise RuntimeError(f"model error: {j['error']}")
-    return j["choices"][0]["message"]["content"], j.get("usage", {})
+    ch = j["choices"][0]
+    return ch["message"].get("content"), {**j.get("usage", {}), "finish_reason": ch.get("finish_reason")}
 
 
 def full_context(wt):
@@ -78,10 +79,13 @@ def main(t1, c, arm, model):
             except Exception as e:           # API failure is not a failed fix: record it and stop
                 t["api_error"] = str(e)[:300]; rec["turns"].append(t); rec["verdict"] = "API_ERROR"; break
             t["usage"] = usage
-            diff = extract_diff(reply)
+            t["reply_chars"], t["reply_head"] = len(reply or ""), (reply or "")[:300]    # kept so a failure can be diagnosed
+            diff = extract_diff(reply or "")
             open(os.path.join(wt, "p.diff"), "w").write(diff)
             files = re.findall(r"^\+\+\+ b/(\S+)", diff, re.M)
-            if not files or any(not ALLOWED.match(f) for f in files):
+            if not (reply or "").strip():
+                t["patch"] = "EMPTY_REPLY"; fb = "Your reply was empty. Reply with ONE unified diff in a ```diff fence."
+            elif not files or any(not ALLOWED.match(f) for f in files):
                 t["patch"] = "REJECTED_PATH"; fb = "Rejected: the diff must touch only governance/, runtime_shield/ or harness/."
             elif sh(["git", "apply", "--check", "p.diff"], wt)[0] != 0:
                 t["patch"] = "DOES_NOT_APPLY"; fb = "Rejected: git apply failed: " + sh(["git", "apply", "--check", "p.diff"], wt)[1][:600]
@@ -98,6 +102,8 @@ def main(t1, c, arm, model):
             rec["turns"].append(t)
             msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": fb + "\nReply with a new full diff against the ORIGINAL files."}]
         rec.setdefault("verdict", "PASS" if passed else "FAIL")
+    except Exception as e:      # never lose a task silently: the record says the RUNNER failed, not the model
+        rec["verdict"] = "RUNNER_ERROR"; rec["runner_error"] = repr(e)[:500]
     finally:
         sh(["git", "-C", t1, "worktree", "remove", "--force", wt], t1)
         rec["end"] = time.strftime("%FT%TZ", time.gmtime())
