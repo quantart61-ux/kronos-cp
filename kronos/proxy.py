@@ -87,6 +87,7 @@ class Kronos:
             self.startup_error = f"505 {NAMES[505]}: {msg}"
             return
         self.startup_error = ""
+        self.budget.session_total = ledger.session_tokens(self.cfg.audit_path)
         last = ledger.last_breaker_transition(self.cfg.audit_path)
         if last:        # a restart never clears a trip
             to, h = last

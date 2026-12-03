@@ -40,6 +40,8 @@ MUTATIONS=(
   'kronos/proxy.py|s/                if tap.error_seen:      # the provider/                if False:      # the provider/'
   'kronos/proxy.py|s/"upstream_error": tap.error_seen}/"upstream_error": False}/'
   'kronos/ledger.py|s/except OSError as e:     # unreadable/except ZeroDivisionError as e:  #/'
+  'kronos/ledger.py|s/total += n$/total += 0/'
+  'kronos/proxy.py|s/self.budget.session_total = ledger.session_tokens(self.cfg.audit_path)/self.budget.session_total = 0/'
 )
 if ! git diff --quiet -- kronos; then
   echo "REFUSE: kronos/ differs from git (leftover mutant?). Inspect: git diff -- kronos"; exit 2
