@@ -74,3 +74,11 @@ Confirms the hypothesis of L10. This is a configuration failure, not a verdict o
 Side measurement: the 4714-byte slice was 2051 prompt tokens (system prompt included), 2.30 bytes/token,
 below the 2.64 minimum of L5, so MAX_BYTES 13200 means about 5,700 tokens, not 5,000. Bytes remain an upper bound of tokens.
 Protocol note: any change of model or parameters after this run is recorded here, with the reason, before the next run.
+
+## L12. Decision before T10 attempt 2: same model, reasoning disabled (2026-12-03)
+Probe on the owner's WSL, `openrouter/nvidia/nemotron-3.5-lightning:free`, prompt "Reply with exactly: ok", max_tokens 300, one sample each:
+no extra = 146 completion tokens; `{"reasoning":{"enabled":false}}` = 2 tokens; `{"reasoning":{"effort":"low"}}` = 161 tokens.
+`reasoning_tokens` is absent from the response, so this rests on `completion_tokens` only.
+Decision, made AFTER seeing attempt 1 fail: keep the model, run with `KRONOS_EXTRA='{"reasoning":{"enabled":false}}'`
+and `KRONOS_MAX_TOKENS=4000`, for both arms. Attempt 1 (reasoning on) is invalid and is not mixed into the results.
+Risk (hypothesis): without reasoning the model may be weaker, which lowers the pass rate for BOTH arms; the comparison slice vs full stays fair.
