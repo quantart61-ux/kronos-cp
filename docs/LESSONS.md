@@ -108,3 +108,10 @@ the size of the undercount in practice (Gemini's "90-95%" assumes a high hit rat
 Also from the same audit, matches my own numbers: the T10 slices were 1515-3703 tokens on the first turn, below the report's Gemini 4 floor
 of 4,096 (the floor itself is the report's claim, not checked). Not acted on: cache_write multipliers and Gemini/DeepSeek billing
 exceptions (no billing in this proxy, and no measurement of ours).
+
+## L15. T10 attempt 3 did not reach the model: HTTP 401 on all 10 tasks (2026-12-03)
+Owner WSL, new terminal window: every task `API_ERROR ... HTTP Error 401: Unauthorized`, 11:42-11:46 UTC, no model call succeeded.
+Hypothesis (not confirmed): `OMNIROUTE_API_KEY` was not exported in the new window; earlier windows had it. The runner did not check
+before spending ~5 minutes on 10 doomed tasks. Fix: `run_both.sh` checks that the key is set and that `/v1/models` answers 200, and stops
+with exit 2 otherwise; checked by hand on three cases (no key, dead endpoint, 401 endpoint). Attempt 3 is void; nothing was measured.
+Rule: a long experiment starts with a cheap preflight of every external dependency.

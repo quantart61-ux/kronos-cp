@@ -4,6 +4,10 @@
 set -u
 T1="$1"; M="$2"; OUT="$3"; HERE="$(cd "$(dirname "$0")" && pwd)"; TS="$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$OUT"
+# Preflight: stop before the first task if the key is missing or the endpoint refuses it (attempt 3 lost 10 tasks to a 401).
+[ -n "${OMNIROUTE_API_KEY:-}" ] || { echo "STOP: OMNIROUTE_API_KEY is not set in this shell (export it, then run again)"; exit 2; }
+code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $OMNIROUTE_API_KEY" "${KRONOS_BASE:-http://127.0.0.1:20128/v1}/models")
+[ "$code" = "200" ] || { echo "STOP: ${KRONOS_BASE:-http://127.0.0.1:20128/v1}/models answered HTTP $code (need 200)"; exit 2; }
 export KRONOS_EXTRA='{"reasoning":{"enabled":false}}' KRONOS_MAX_TOKENS=4000
 for arm in slice full; do
   [ -f "$OUT/t10_$arm.jsonl" ] && mv "$OUT/t10_$arm.jsonl" "$OUT/t10_${arm}_old_$TS.jsonl"
