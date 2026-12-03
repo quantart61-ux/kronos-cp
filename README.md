@@ -23,7 +23,9 @@ No audit record, no egress: every request is written to the log (fsync) before i
   Injection signatures ("ignore the system prompt", `curl | sh`): not done.
 - Rule 101 tier 2 thresholds were measured, not taken from the RFC: hex >= 32 chars entropy > 3.3; other tokens
   entropy > 3.8 with at least one digit and one letter. DB URLs with a password are allowed only for
-  `db_allow_hosts` (default localhost, 127.0.0.1, ::1).
+  `db_allow_hosts` (default localhost, 127.0.0.1, ::1) AND only when every token of the password (split on - _ .)
+  is a dev word (local, ci, only, test, dev, changeme, ...) or the user name. `acp-local-only` passes;
+  `Hunter2!` on localhost is blocked. `window_seconds` (default 300) sets the budget window.
 - D8: token estimate = request byte count (`LOCAL_UPPER_BOUND_EST`), not tiktoken x 1.15; see `kronos/usage.py`.
 
 ## Run
