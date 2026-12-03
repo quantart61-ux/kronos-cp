@@ -50,6 +50,13 @@ MUTATIONS=(
   'kronos/merkle.py|s/if self.last_tier == tier and self.last_sig == error_signature:/if self.last_tier == tier:/'
   'kronos/merkle.py|s/return _sha(b"KRONOS_STATE_V1" + /return _sha(b"" + /'
   'kronos/merkle.py|s/rows = sorted(decisions, key=lambda r: r\[0\])/rows = list(decisions)/'
+  'kronos/prefix.py|s/return hashlib.sha256(str(len(a)).encode() + b":" + a + str(len(b)).encode() + b":" + b).hexdigest()/return hashlib.sha256(a + b).hexdigest()/'
+  'kronos/prefix.py|s/for i, g, s, t in sorted(decisions, key=lambda r: r\[0\])\]/for i, g, s, t in decisions]/'
+  'kronos/prefix.py|s/for p, u, t in sorted(skeleton, key=_key)\]/for p, u, t in skeleton]/'
+  'kronos/prefix.py|s/for p, u, t in sorted(bodies, key=_key)\]/for p, u, t in bodies]/'
+  'kronos/prefix.py|s/return Prompt(sa, sb, sc, prefix_hash(sa, sb))/return Prompt(sa, sb, sc, prefix_hash(sa, sb + sc))/'
+  'kronos/prefix.py|s/    if abi:/    if True:/'
+  'kronos/prefix.py|s/return (row\[0\].encode("utf-8"), row\[1\].encode("utf-8"))/return (row[1].encode("utf-8"), row[0].encode("utf-8"))/'
 )
 if ! git diff --quiet -- kronos; then
   echo "REFUSE: kronos/ differs from git (leftover mutant?). Inspect: git diff -- kronos"; exit 2
