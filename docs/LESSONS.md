@@ -96,3 +96,15 @@ apply detail are stored, the cut-mode slice no longer prints line numbers. Selft
 mutations (allow tests/, accept ambiguous matches, no 429 retry) turn it red.
 Size note: slice 555a199 is 12,090 bytes; at the 2.30 bytes/token seen in L11 that is about 5,250 tokens, slightly above the 5K target.
 Not verified: that SEARCH/REPLACE raises the apply rate for this model (that is what the next run measures).
+
+## L14. Audit of the prompt-caching report: one real gap in the token budget (2026-12-03)
+The report (docx "Cơ chế kỹ thuật và cơ chế định giá Prompt Caching") says that on Anthropic `input_tokens` excludes the cached part, so the
+input total is `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`; on OpenAI-style APIs `prompt_tokens` already includes it.
+`SideTap` read only `input_tokens`, so with caching the provider-reported total undercounted (the unsafe direction for a cap).
+Fix: add the two cache fields only when the usage is Anthropic-style (`input_tokens` present, `prompt_tokens` absent), so OmniRoute's
+OpenAI-style usage (which also carries a `cache_creation_input_tokens` key, measured on nemotron: 0) is not double counted.
+Tests first (3 of 5 red), 3 mutations killed, check.sh 54/54. NOT verified: a live Anthropic stream (only synthetic SSE);
+the size of the undercount in practice (Gemini's "90-95%" assumes a high hit rate and is arithmetic, not a measurement).
+Also from the same audit, matches my own numbers: the T10 slices were 1515-3703 tokens on the first turn, below the report's Gemini 4 floor
+of 4,096 (the floor itself is the report's claim, not checked). Not acted on: cache_write multipliers and Gemini/DeepSeek billing
+exceptions (no billing in this proxy, and no measurement of ours).
