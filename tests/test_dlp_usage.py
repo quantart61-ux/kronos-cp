@@ -27,7 +27,7 @@ def test_dlp_finds(text, rule):
     b"commit 0123456789abcdef0123456789abcdef01234567",       # 40-hex, no keyword (git hash)
     b"token: nextConfig.supportedLocalesList",                # identifier: no digit (measured FP)
     b"postgresql://acp:acp@127.0.0.1:5432/acp",              # loopback dev database
-    b"postgres://u:p@localhost/x",
+    b"postgres://u:u@localhost/x",                            # password = user name
     b"API_KEY=DUMMY_TEST_KEY_Zx9Qm2Lp7Rt4Vw8Ky3Nb6Hc1Jd",     # test key prefix
     b"Zx9Qm2Lp7Rt4Vw8Ky3Nb6Hc1Jd5Fg0Sa",                     # high entropy but no keyword
     b"the token = pending",                                  # keyword, short value
@@ -55,7 +55,7 @@ def test_secret_written_with_json_escapes_is_found():
 
 
 def test_db_url_allow_hosts():
-    raw = b"postgresql://acp:pw@db:5432/acp"
+    raw = b"postgresql://acp:acp-local-only@db:5432/acp"
     assert [f.rule_id for f in dlp.scan(raw)] == ["DLP_DB_URL_PASSWORD"]
     assert dlp.scan(raw, db_allow_hosts=("localhost", "127.0.0.1", "::1", "db")) == ()
 
@@ -98,3 +98,18 @@ def test_budget_precheck_and_window():
     assert b.precheck(20, 1) == "VELOCITY_WARN"
     assert b.precheck(20, 300 * 10**9) is None          # the first record left the window
     assert b.record(710, 300 * 10**9) is True           # 800 of 1000 = 80%
+
+
+# Audit round 2 (Risk 1): a loopback host alone must not exempt a real password.
+@pytest.mark.parametrize("url,blocked", [
+    (b"postgresql://acp:acp-local-only@db:5432/acp", False),        # real dev password in Tier 2 compose
+    (b"postgresql://acp:acp-ci-only@127.0.0.1:5432/acp", False),    # real dev password in Tier 2 CI
+    (b"postgres://acp:acp@localhost/x", False),                     # password equals the user name
+    (b"postgres://app:changeme@localhost/x", False),
+    (b"postgres://admin:Hunter2!@localhost/x", True),               # short, real, on loopback: must block
+    (b"postgres://admin:Xk9-local-Qz7mPw@localhost/x", True),       # one dev word does not make it a dev password
+    (b"postgres://app:changeme@prod-db.example.com/x", True),       # dev password, but a remote host
+])
+def test_db_url_needs_loopback_host_and_dev_password(url, blocked):
+    got = dlp.scan(url, db_allow_hosts=("localhost", "127.0.0.1", "::1", "db"))
+    assert bool(got) is blocked
