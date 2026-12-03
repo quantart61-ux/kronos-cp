@@ -49,3 +49,10 @@ window (it uses a monotonic clock that does not survive a restart).
 Three research reports were read for audit data. Numbers for Hashline (+8% average, JS-only cells,
 DeepSeek V3.2 -8.3 points), Format Tax, DDBENCH and others are secondary-source claims with no Python or C++20
 split in the report itself. They are labelled EXTERNAL_UNVERIFIED until a same-type measurement exists here.
+
+## L9. A test that only works from one directory (2026-12-03)
+`experiments/t10/selftest.py` called `run_task.py` by a relative path. It passed in the cloud (I always ran it from
+`experiments/t10`) and crashed on the owner's WSL run from the repo root (`can't open file .../run_task.py`).
+My first guess, "PATH too small on WSL", was wrong; the evidence was in the stderr that the selftest did not print.
+Fix: paths relative to the script file, stderr printed when the runner prints nothing; checked by running from `/home/claude`.
+Rule: run a new test from a different working directory before calling it done.

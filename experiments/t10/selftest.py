@@ -4,11 +4,13 @@ Cases on task ac860e5: the real fix diff -> PASS; a diff that edits a test -> RE
 garbage -> DOES_NOT_APPLY (x3 turns, FAIL); HTTP error body -> API_ERROR (not FAIL).
 usage: selftest.py TIER1_DIR"""
 import json
+import os
 import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 T1, C = sys.argv[1], "ac860e5"
 real = subprocess.run(["git", "-C", T1, "diff", f"{C}^", C, "--", "runtime_shield"], capture_output=True, text=True).stdout
 stale = ("--- a/runtime_shield/src/var_es.cpp\n+++ b/runtime_shield/src/var_es.cpp\n@@ -1 +1 @@\n-no such line\n+x\n")
@@ -39,7 +41,7 @@ expect = {"real": ("PASS", ["APPLIED"]), "tests": ("FAIL", ["REJECTED_PATH"] * 3
 bad = 0
 for mode, (verdict, patches) in expect.items():
     MODE["m"] = mode
-    out = subprocess.run([sys.executable, "-I", "run_task.py", T1, C, "slice", "fake"], capture_output=True, text=True, env=env)
+    out = subprocess.run([sys.executable, "-I", os.path.join(HERE, "run_task.py"), T1, C, "slice", "fake"], capture_output=True, text=True, env=env)
     if not out.stdout.strip():
         print(f"FAIL {mode}: run_task.py printed nothing, exit {out.returncode}\n{out.stderr[-1500:]}")
         bad += 1
