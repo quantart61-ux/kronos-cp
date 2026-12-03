@@ -54,6 +54,9 @@ class H(BaseHTTPRequestHandler):
         m = MODE["m"]
         if m == "rate" and CALLS["n"] == 1:
             self.send_response(429); self.send_header("content-length", "0"); self.end_headers(); return
+        if m == "quota":
+            b = json.dumps({"error": {"message": "Rate limit exceeded: free-models-per-day"}}).encode()
+            self.send_response(429); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b); return
         replies = {"real": REAL, "rate": REAL,
                    "tests": block("tests/unit/test_var_es_pow2.py", "a", "b"),
                    "junk": "I would change the tolerance.",
@@ -75,7 +78,7 @@ env = {**os.environ, "KRONOS_BASE": f"http://127.0.0.1:{srv.server_port}/v1", "O
 expect = {"real": ("PASS", ["APPLIED"]), "rate": ("PASS", ["APPLIED"]),
           "tests": ("FAIL", ["REJECTED_PATH"] * 3), "junk": ("FAIL", ["NO_BLOCKS"] * 3),
           "stale": ("FAIL", ["NO_MATCH"] * 3), "ambig": ("FAIL", ["AMBIGUOUS_MATCH"] * 3),
-          "none": ("FAIL", ["EMPTY_REPLY"] * 3), "error": ("API_ERROR", [None])}
+          "none": ("FAIL", ["EMPTY_REPLY"] * 3), "error": ("API_ERROR", [None]), "quota": ("API_ERROR", [None])}
 
 
 def run(extra_env=None):
@@ -96,11 +99,23 @@ for mode, (verdict, patches) in expect.items():
     ok = rec["verdict"] == verdict and got == patches
     if mode == "rate":
         ok = ok and rec["turns"][0].get("retries") == 1
+    if mode == "quota":
+        ok = ok and "free-models-per-day" in rec["turns"][0].get("api_error", "")
     print(f"{'ok  ' if ok else 'FAIL'} {mode}: verdict={rec['verdict']} patches={got}")
     bad += not ok
 SEEN.clear(); MODE["m"] = "real"
 rec, err = run({"KRONOS_EXTRA": '{"reasoning": {"enabled": false}, "model": "evil"}'})
 ok = bool(SEEN) and SEEN[0].get("reasoning") == {"enabled": False} and SEEN[0]["model"] == "fake"
 print(f"{'ok  ' if ok else 'FAIL'} extra params: seen={ {k: SEEN[0].get(k) for k in ('model', 'reasoning')} if SEEN else None}")
+bad += not ok
+# circuit breaker: run_all.sh must stop after 2 tasks in a row that end in HTTP 429 (a quota is not a model result)
+import tempfile
+MODE["m"] = "quota"
+out = os.path.join(tempfile.mkdtemp(), "q.jsonl")
+p = subprocess.run(["bash", os.path.join(HERE, "run_all.sh"), T1, "slice", "fake", out],
+                   capture_output=True, text=True, env={**env, "KRONOS_SLEEP": "0"})
+n = len(open(out).read().splitlines()) if os.path.exists(out) else 0
+ok = p.returncode == 3 and n == 2 and "STOP" in p.stdout
+print(f"{'ok  ' if ok else 'FAIL'} breaker: exit={p.returncode} records={n}")
 bad += not ok
 sys.exit(1 if bad else 0)
