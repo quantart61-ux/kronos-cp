@@ -37,12 +37,15 @@ class ProxyConfig:
     k_clean: int = 3
     upstream_api_key: str | None = None
     custom_terms: tuple = ()
+    db_allow_hosts: tuple = dlp.DB_ALLOW_HOSTS
 
 
 def load_config(path: str) -> ProxyConfig:
     with open(path, "rb") as f:
         d = tomllib.load(f)
-    d["custom_terms"] = tuple(d.get("custom_terms", ()))
+    d["custom_terms"] = tuple(t.encode() for t in d.get("custom_terms", ()))
+    if "db_allow_hosts" in d:
+        d["db_allow_hosts"] = tuple(d["db_allow_hosts"])
     return ProxyConfig(**d)
 
 
@@ -178,13 +181,16 @@ class Kronos:
                 self._audit("ZONE_VIOLATION", 102, 2, {**m, "zone_header": zone})
                 self._apply(Event("ZONE_VIOLATION"))
                 return _err(403, 102, self.snap.state)
-            findings = dlp.scan(raw, self.cfg.custom_terms)
+            findings = dlp.scan(raw, self.cfg.custom_terms, self.cfg.db_allow_hosts)
             if findings:
                 self.counts["dlp_blocks"] += 1
                 rec = self._audit("DLP_BLOCK", 101, None, {**m, "findings": [asdict(f) for f in findings]})
                 self._apply(Event(DLP_BLOCK))
                 return _err(403, 101, self.snap.state) if rec else _err(503, 503, self.snap.state)
             block, soft = hidden.check(raw)
+            if block and request.headers.get("X-Kronos-Override-Hash") == m["req_body_sha256"]:
+                self._audit("HIDDEN_CHAR_OVERRIDE", 0, None, {**m, "rule_id": block})
+                block = None    # the person confirmed exactly this body (anyone can compute it: not auth)
             if block:
                 rec = self._audit("HIDDEN_CHAR_BLOCK", 103, None, {**m, "rule_id": block})
                 return _err(403, 103, self.snap.state) if rec else _err(503, 503, self.snap.state)

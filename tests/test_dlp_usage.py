@@ -17,14 +17,17 @@ from kronos.usage import Budget, NonFiniteUsage, SideTap
 def test_dlp_finds(text, rule):
     f = dlp.scan(b'{"c":"' + text + b'"}')
     assert [x.rule_id for x in f] == [rule]
-    start = text.index(b"Zx9") if rule == "DLP_HIGH_ENTROPY_SECRET" else dlp.PATTERNS[rule].search(text).start()
+    start = text.index(b"Zx9") if rule == "DLP_HIGH_ENTROPY_SECRET" else {**dlp.PATTERNS, "DLP_DB_URL_PASSWORD": dlp._DB_URL}[rule].search(text).start()
     assert f[0].offset_byte == 6 + start
     assert len(f[0].secret_sha256_prefix) == 12
 
 
 @pytest.mark.parametrize("text", [
     b"TOKEN=" + b"a" * 40,                                   # low entropy
-    b"SECRET=" + b"0123456789abcdef" * 4,                    # 64-hex (excluded)
+    b"commit 0123456789abcdef0123456789abcdef01234567",       # 40-hex, no keyword (git hash)
+    b"token: nextConfig.supportedLocalesList",                # identifier: no digit (measured FP)
+    b"postgresql://acp:acp@127.0.0.1:5432/acp",              # loopback dev database
+    b"postgres://u:p@localhost/x",
     b"API_KEY=DUMMY_TEST_KEY_Zx9Qm2Lp7Rt4Vw8Ky3Nb6Hc1Jd",     # test key prefix
     b"Zx9Qm2Lp7Rt4Vw8Ky3Nb6Hc1Jd5Fg0Sa",                     # high entropy but no keyword
     b"the token = pending",                                  # keyword, short value
@@ -33,10 +36,28 @@ def test_dlp_ignores(text):
     assert dlp.scan(text) == ()
 
 
-def test_dlp_known_limit_hex_secret_is_not_found():
-    # Documented limit (measured): hex entropy is at most 4.0, so the 4.5 threshold never fires.
-    assert dlp.shannon(bytes(range(256))) == 8.0
-    assert dlp.scan(b"API_KEY=9f86d081884c7d659a2feaa0c55ad015") == ()
+@pytest.mark.parametrize("text", [
+    b"API_KEY=9f86d081884c7d659a2feaa0c55ad015",                                    # 32-hex
+    b"SECRET=9f86d081884c7d659a2feaa0c55ad015a5b3c2d1",                             # 40-hex after a keyword
+    b"TOKEN=9f86d081884c7d659a2feaa0c55ad015a5b3c2d19f86d081884c7d659a2feaa0c55ad0",  # 64-hex
+])
+def test_hex_secret_after_keyword_is_found(text):
+    # Was a measured hole: hex entropy is at most 4.0, so the RFC's 4.5 never fired, and 40/64-hex was excluded.
+    assert [f.rule_id for f in dlp.scan(text)] == ["DLP_HIGH_ENTROPY_SECRET"]
+
+
+def test_secret_written_with_json_escapes_is_found():
+    import json
+    raw = json.dumps({"c": "key AKIAQWERTYUIOPASDFGH"}).replace("A", "\\u0041").encode()
+    assert b"AKIA" not in raw
+    f = dlp.scan(raw)
+    assert [(x.rule_id, x.offset_byte) for x in f] == [("DLP_AWS_ACCESS_KEY", -1)]   # -1: seen only decoded
+
+
+def test_db_url_allow_hosts():
+    raw = b"postgresql://acp:pw@db:5432/acp"
+    assert [f.rule_id for f in dlp.scan(raw)] == ["DLP_DB_URL_PASSWORD"]
+    assert dlp.scan(raw, db_allow_hosts=("localhost", "127.0.0.1", "::1", "db")) == ()
 
 
 def test_custom_term():
