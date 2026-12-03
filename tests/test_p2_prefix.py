@@ -59,3 +59,13 @@ def test_hash_frames_the_two_segments_so_the_boundary_cannot_move():
     h2 = prefix.prefix_hash("a", "bc")
     assert h1 != h2
     assert prefix.prefix_hash("a", "b") == hashlib.sha256(b"1:a1:b").hexdigest()
+
+
+def test_segment_c_bodies_are_sorted_by_path_then_uid_whatever_the_input_order():
+    bodies = [("governance/b.py", "n2", "B2"), ("governance/a.py", "n9", "A9"), ("governance/a.py", "n1", "A1")]
+    want = build(bodies=bodies).segment_c
+    assert want.index("A1") < want.index("A9") < want.index("B2")
+    for seed in range(10):
+        shuffled = bodies[:]
+        random.Random(seed).shuffle(shuffled)
+        assert build(bodies=shuffled).segment_c == want
