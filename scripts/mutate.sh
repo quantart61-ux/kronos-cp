@@ -57,6 +57,9 @@ MUTATIONS=(
   'kronos/prefix.py|s/return Prompt(sa, sb, sc, prefix_hash(sa, sb))/return Prompt(sa, sb, sc, prefix_hash(sa, sb + sc))/'
   'kronos/prefix.py|s/    if abi:/    if True:/'
   'kronos/prefix.py|s/return (row\[0\].encode("utf-8"), row\[1\].encode("utf-8"))/return (row[1].encode("utf-8"), row[0].encode("utf-8"))/'
+  'kronos/usage.py|s/extra = self.cache_creation + self.cache_read if self._anthropic else 0/extra = 0/'
+  'kronos/usage.py|s/if "input_tokens" in u and "prompt_tokens" not in u:/if "input_tokens" in u or "cache_creation_input_tokens" in u:/'
+  'kronos/usage.py|s/("cache_read_input_tokens", "cache_read")/("cache_read_input_tokens", "cache_zzz")/'
 )
 if ! git diff --quiet -- kronos; then
   echo "REFUSE: kronos/ differs from git (leftover mutant?). Inspect: git diff -- kronos"; exit 2
