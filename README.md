@@ -16,7 +16,9 @@ No audit record, no egress: every request is written to the log (fsync) before i
   `entry_hash` of the record that logged the trip and give a reason of 12+ characters (else 506).
 - D3: K = 3 clean requests to leave RECOVERY_PENDING (and DEGRADED).
 - D5: Tier 0 codes 3 and 7 appear only as `layer0_code` labels in the log.
-- D6: rule 103 is NOT implemented (measured false positives; see KRONOS_TEST_RESULTS.md).
+- D6: rule 103 hidden characters only (`kronos/hidden.py`): block bidi controls and any Unicode Tag
+  outside a valid emoji tag sequence; zero-width/BOM/ZWJ/ZWNJ are counted in the log, never blocked.
+  Scanned on decoded JSON strings (\u escapes included). Injection signatures + override header: not done.
 - D8: token estimate = request byte count (`LOCAL_UPPER_BOUND_EST`), not tiktoken x 1.15; see `kronos/usage.py`.
 
 ## Run
