@@ -16,8 +16,12 @@ PATTERNS = {
     "DLP_LLM_API_KEY": re.compile(rb"sk-(?:ant-|or-v1-|proj-)[A-Za-z0-9_\-]{16,}"),
     "DLP_GITHUB_TOKEN": re.compile(rb"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}"),
 }
-_DB_URL = re.compile(rb"postgres(?:ql)?://[^:/\s@\"]+:[^@\s\"]+@(\[[^\]]*\]|[^/:\s\"?]+)")
+_DB_URL = re.compile(rb"postgres(?:ql)?://([^:/\s@\"]+):([^@\s\"]+)@(\[[^\]]*\]|[^/:\s\"?]+)")
 DB_ALLOW_HOSTS = ("localhost", "127.0.0.1", "::1")      # dev databases on loopback only
+# A DB URL is exempt only if the host is allowed AND every token of the password (split on - _ .) is a
+# dev word or the user name: acp-local-only, acp-ci-only, changeme pass; Hunter2! or Xk9-local-Qz7mPw do not.
+DEV_WORDS = frozenset({"local", "ci", "only", "test", "dev", "dummy", "example", "changeme", "password",
+                       "postgres", "secret", "docker", "compose"})
 _KEYWORD = re.compile(
     rb"(?i:API_KEY|SECRET|TOKEN|PASSWORD)\s*[=:]\s*[\"']?|Authorization:\s*Bearer\s+")
 _TOKEN = re.compile(rb"[A-Za-z0-9+/=_\-.]{24,128}")
@@ -60,7 +64,10 @@ def _scan(buf: bytes, terms, allow_hosts) -> list:
     for rule, rx in PATTERNS.items():
         out += [_finding(rule, m.start(), m.group(0)) for m in rx.finditer(buf)]
     for m in _DB_URL.finditer(buf):
-        if m.group(1).strip(b"[]").decode("ascii", "replace").lower() not in allow_hosts:
+        user, pw = m.group(1).lower(), m.group(2).lower()
+        host_ok = m.group(3).strip(b"[]").decode("ascii", "replace").lower() in allow_hosts
+        dev_pw = all(t == user or t.decode("ascii", "replace") in DEV_WORDS for t in re.split(rb"[-_.]", pw))
+        if not (host_ok and dev_pw):
             out.append(_finding("DLP_DB_URL_PASSWORD", m.start(), m.group(0)))
     for kw in _KEYWORD.finditer(buf):
         m = _TOKEN.match(buf, kw.end())

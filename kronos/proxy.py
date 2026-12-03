@@ -34,6 +34,7 @@ class ProxyConfig:
     audit_path: str = ".kronos/audit_zone_b.jsonl"
     max_session_tokens: int = 2_000_000     # UNMEASURED_TARGET
     max_tokens_per_5m: int = 120_000        # UNMEASURED_TARGET (RFC example)
+    window_seconds: float = 300             # the "5m" window; tests shorten it
     k_clean: int = 3
     upstream_api_key: str | None = None
     custom_terms: tuple = ()
@@ -67,7 +68,7 @@ class Kronos:
         self.cfg, self.clock = cfg, clock
         self.bcfg = Config(k_clean=cfg.k_clean)
         self.boot = uuid.uuid4().hex
-        self.budget = Budget(cfg.max_session_tokens, cfg.max_tokens_per_5m)
+        self.budget = Budget(cfg.max_session_tokens, cfg.max_tokens_per_5m, window_ns=int(cfg.window_seconds * 10**9))
         self.started = clock()
         self.snap = Snapshot(last_transition_ns=self.started)
         self.ledger_locked = False      # True when the log on disk is corrupt: never append to it

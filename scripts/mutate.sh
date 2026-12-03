@@ -31,6 +31,11 @@ MUTATIONS=(
   'kronos/hidden.py|s/\\U000E0061-\\U000E007A\]{2,6}/\\U000E0020-\\U000E007E]{1,30}/'
   'kronos/hidden.py|s/        texts = list(_strings(json.loads(raw)))/        texts = [raw.decode()]/'
   'kronos/proxy.py|s/            if block:/            if False:/'
+  'kronos/dlp.py|s/        if not (host_ok and dev_pw):/        if not host_ok:/'
+  'kronos/dlp.py|s/        if not (host_ok and dev_pw):/        if not dev_pw:/'
+  'kronos/dlp.py|s/all(t == user or/any(t == user or/'
+  'kronos/usage.py|s/if now_ns - t < self.window_ns\]/if True]/'
+  'kronos/proxy.py|s/window_ns=int(cfg.window_seconds \* 10\*\*9)/window_ns=300 * 10**9/'
   'kronos/ledger.py|s/except OSError as e:     # unreadable/except ZeroDivisionError as e:  #/'
 )
 if ! git diff --quiet -- kronos; then

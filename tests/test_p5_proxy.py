@@ -231,3 +231,20 @@ def test_unreadable_log_at_start_trips(tmp_path, upstream):
     (status, _, h), health = run(go())
     assert (status, h["X-Kronos-Code"]) == (503, "501") and health["startup_error"].startswith("505")
     assert upstream.bodies == []
+
+
+# Audit round 2 (Risk 2): the 5-minute window expires on the REAL clock, through real HTTP.
+def test_p5_t6_window_expires_on_the_real_clock(tmp_path, upstream):
+    import asyncio
+    body = b'{"messages":[{"role":"user","content":"' + b"x" * 400 + b'"}]}'
+    per = len(body) + sum(len(c) for c in upstream.chunks)
+
+    async def go():
+        async with running(tmp_path, upstream, max_session_tokens=10**9, max_tokens_per_5m=per * 2 - 1,
+                           window_seconds=2) as (k, s, url):
+            first = [await _post(s, url, body) for _ in range(3)]      # 2 fit in the cap, the 3rd does not
+            await asyncio.sleep(2.3)
+            return first, await _post(s, url, body)
+    first, later = run(go())
+    assert [(st, h.get("X-Kronos-Code")) for st, _, h in first] == [(200, None), (200, None), (429, "507")]
+    assert later[0] == 200      # the old tokens left the window

@@ -9,7 +9,7 @@ import json
 import math
 from dataclasses import dataclass
 
-WINDOW_NS = 300 * 10**9
+WINDOW_NS = 300 * 10**9      # default; ProxyConfig.window_seconds overrides it
 
 
 def estimate_tokens(raw: bytes) -> int:
@@ -82,12 +82,13 @@ class Budget:
     max_tokens_per_5m: int
     session_total: int = 0
     window: list = None     # [(now_ns, tokens)]
+    window_ns: int = WINDOW_NS
 
     def __post_init__(self):
         self.window = [] if self.window is None else self.window
 
     def window_total(self, now_ns: int) -> int:
-        self.window = [(t, n) for t, n in self.window if now_ns - t < WINDOW_NS]
+        self.window = [(t, n) for t, n in self.window if now_ns - t < self.window_ns]
         return sum(n for _, n in self.window)
 
     def precheck(self, est: int, now_ns: int) -> str | None:
