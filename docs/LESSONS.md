@@ -115,3 +115,10 @@ Hypothesis (not confirmed): `OMNIROUTE_API_KEY` was not exported in the new wind
 before spending ~5 minutes on 10 doomed tasks. Fix: `run_both.sh` checks that the key is set and that `/v1/models` answers 200, and stops
 with exit 2 otherwise; checked by hand on three cases (no key, dead endpoint, 401 endpoint). Attempt 3 is void; nothing was measured.
 Rule: a long experiment starts with a cheap preflight of every external dependency.
+
+## L16. The key lives in a file, not in each terminal window (2026-12-03)
+`run_both.sh` stopped (exit 2) because `OMNIROUTE_API_KEY` was empty in a new WSL window (`key length: 0`); having to export it in every window was
+the owner's complaint. Now the script uses the environment variable if set, else reads `~/.config/kronos/omniroute_key` (or `KRONOS_KEY_FILE`),
+refusing the file unless its mode is 600. The file is created once by the owner (hidden prompt, `umask 077`); the key is never printed or sent to Claude.
+Checked by hand: mode 644 refused; mode 600 with CRLF line end sent `Bearer <key>` to a fake endpoint (it answered 200); no key and no file prints the
+creation command. Found while testing: the help text had an unquoted `$k` and crashed under `set -u`; fixed.
