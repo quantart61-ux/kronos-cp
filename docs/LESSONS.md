@@ -153,3 +153,12 @@ Not measured: Claude Code CLI (the claim "up to 10 retries" is unverified), othe
 Our proxy: DLP/hidden-char/zone/redirect blocks use 403 (no retry); a bad ACK uses 400; velocity and hard budget cap use 429; `TRIPPED` and an audit write
 failure use 503. Decision: no change. A velocity 429 is a rate signal where a client back-off is right; the hard cap trips the breaker so later requests get 503 anyway,
 and every retry is rejected locally without upstream cost. Open question for later: whether 3 audit records per blocked call is acceptable noise.
+
+## L20. T10 attempt 5: the harness behaved; the model is still in cool-down (2026-12-03)
+Owner WSL, `~/t10_runs/run_20261203_153452`, 15:34:52-15:39:49 UTC: `key source: file (length 35)`; slice tasks ac860e5 and 3a8f009 each ended in
+`HTTP 429 ... All credentials for model nvidia/nemotron-3.5-lightning:free ...` after 3 retries of 30 s; the circuit breaker stopped the run after 2 tasks
+(5 minutes, not 25), the full arm was not started, the report shows its file time and the current time. No model call succeeded; nothing measured about slicing.
+Same state as the single probe at about 15:09 UTC (`model_cooldown`, `reset_seconds 24`, `credentials_cooling 1`): cool-down re-arms about 24 s after each
+refusal from upstream, for at least 30 minutes. Cause still a hypothesis (the cited 50 requests/day cap of OpenRouter free models with < 10 credits, or an upstream outage
+of this one model); the full 429 body was cut by the report at 110 characters. Next: one run after the UTC day changes (00:00 UTC = 07:00 in Vietnam).
+If it is still cooling then, the cause is not the daily cap, and a second free model with its own provider becomes the fallback (to be recorded here before use).
