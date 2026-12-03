@@ -3,10 +3,16 @@
 API_ERROR / RUNNER_ERROR / EMPTY_REPLY-only tasks are listed separately (not a model result).
 usage: report.py FILE.jsonl [FILE.jsonl ...]"""
 import json
+import os
 import sys
+import time
 
 for path in sys.argv[1:]:
-    print(f"=== {path}")
+    try:
+        mt = time.strftime("%FT%TZ", time.gmtime(os.path.getmtime(path)))
+    except OSError:
+        mt = "?"
+    print(f"=== {path} (file modified {mt}, now {time.strftime('%FT%TZ', time.gmtime())})")
     n = ok = bad = 0
     try:
         lines = open(path).read().splitlines()

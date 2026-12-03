@@ -133,3 +133,14 @@ Not confirmed: the 429 body was not stored. Not known: when the daily window res
 Planning fact: one attempt costs up to 3 requests x 5 tasks x 2 arms = 30 (retries may count too), so on this tier only about one attempt fits per day.
 Fixes: the 429 body is stored in `api_error`; `run_all.sh` stops after 2 tasks in a row ending in 429 (exit 3) and `run_both.sh` then skips the other
 arm and prints the summary; selftest cases `quota` and `breaker` (red first; mutation `-ge 99` turns `breaker` red).
+
+## L18. Four attempts, four different harness faults; the preflight itself was wrong (2026-12-03)
+After the 401 in attempt 3 I added a preflight that called `/v1/models`. In attempt 4 it passed, yet chat answered 401 for some tasks: that
+endpoint accepted a key that chat refused, so the check proved nothing (my mistake). The owner's paste also mixed rows from two overlapping
+processes (start times 13:11:27 and 13:11:31, same output files) and it was not possible to tell which run a row came from.
+Hypothesis (not confirmed): two terminal windows with different keys (an old exported variable vs the key file).
+Fixes: the key file wins over the environment and the source and key length are printed; the preflight POSTs an empty body to the chat endpoint
+(401/403 = key refused; 400 = accepted, no model quota used); `flock` on the output directory refuses a second run; every run writes to its own
+`run_<timestamp>` directory; `report.py` prints the file modification time and the current time.
+`experiments/t10/test_run_both.sh` (5 cases, red first); mutations (env wins, no lock, 401 accepted) each make it red.
+A test of mine hung once because it waited for a fake server that never exited; fixed by killing it. Not in `check.sh` (needs the Tier 1 checkout).
