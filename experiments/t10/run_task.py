@@ -26,9 +26,11 @@ def sh(cmd, cwd, timeout=900):
 
 
 def ask(model, messages):
+    body = {**json.loads(os.environ.get("KRONOS_EXTRA", "{}")),       # e.g. {"reasoning": {"enabled": false}}
+            "model": model, "messages": messages, "stream": False,
+            "max_tokens": int(os.environ.get("KRONOS_MAX_TOKENS", "4000"))}
     req = urllib.request.Request(os.environ.get("KRONOS_BASE", "http://127.0.0.1:20128/v1") + "/chat/completions",
-                                 data=json.dumps({"model": model, "messages": messages, "stream": False,
-                                                  "max_tokens": int(os.environ.get("KRONOS_MAX_TOKENS", "4000"))}).encode(),
+                                 data=json.dumps(body).encode(),
                                  headers={"content-type": "application/json",
                                           "authorization": "Bearer " + os.environ.get("OMNIROUTE_API_KEY", "")})
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -108,6 +110,7 @@ def main(t1, c, arm, model):
         sh(["git", "-C", t1, "worktree", "remove", "--force", wt], t1)
         rec["end"] = time.strftime("%FT%TZ", time.gmtime())
         rec["command"] = " ".join(sys.argv)
+        rec["extra"] = os.environ.get("KRONOS_EXTRA", ""); rec["max_tokens"] = os.environ.get("KRONOS_MAX_TOKENS", "4000")
     print(json.dumps(rec))
 
 

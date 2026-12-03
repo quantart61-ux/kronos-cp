@@ -66,3 +66,11 @@ model failure, retried), reply head + `finish_reason` + usage stored per turn, u
 `KRONOS_MAX_TOKENS` env. Mutation (remove the EMPTY_REPLY branch) turns the `none` selftest case red.
 Rule: a run that loses tasks silently is worse than one that fails loudly; keep the raw evidence of every turn.
 Not covered by a test: the RUNNER_ERROR branch itself.
+
+## L11. T10 attempt 1 was invalid: the reasoning model used all its tokens (2026-12-03)
+Task ac860e5, slice arm, `openrouter/nvidia/nemotron-3.5-lightning:free`, `KRONOS_MAX_TOKENS=8000`, 10:18:26-10:21:32 UTC:
+3 turns, each `completion_tokens=8000`, `finish_reason=length`, reply empty (measured, from the owner's `t10_slice.jsonl`).
+Confirms the hypothesis of L10. This is a configuration failure, not a verdict on slicing; the run was stopped.
+Side measurement: the 4714-byte slice was 2051 prompt tokens (system prompt included), 2.30 bytes/token,
+below the 2.64 minimum of L5, so MAX_BYTES 13200 means about 5,700 tokens, not 5,000. Bytes remain an upper bound of tokens.
+Protocol note: any change of model or parameters after this run is recorded here, with the reason, before the next run.
