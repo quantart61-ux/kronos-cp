@@ -162,3 +162,33 @@ Same state as the single probe at about 15:09 UTC (`model_cooldown`, `reset_seco
 refusal from upstream, for at least 30 minutes. Cause still a hypothesis (the cited 50 requests/day cap of OpenRouter free models with < 10 credits, or an upstream outage
 of this one model); the full 429 body was cut by the report at 110 characters. Next: one run after the UTC day changes (00:00 UTC = 07:00 in Vietnam).
 If it is still cooling then, the cause is not the daily cap, and a second free model with its own provider becomes the fallback (to be recorded here before use).
+
+## L21. After two failures of the same dependency, switch approach (owner's lesson, 2026-12-03)
+Five runs through OmniRoute produced no model answer (L15-L20). The owner said to use another model earlier; he was also testing how long I would hold on to one route.
+Rule from now on: the same dependency fails twice with no new information -> change the route the same hour, and say so. Here: Haiku through sub-agents (each reads one
+prompt file, one reply, no repo access intended), replies applied unchanged by `experiments/t10/manual.py`.
+
+## L22. The judge missed test fixtures; one task was unwinnable for every model (2026-12-04)
+Task 555a199: the fix commit adds 12 non-`.py` files under `tests/fixtures/audit_v2/` that its test reads. `manual.py prepare` overlaid only `tests/*.py`, so the test
+failed with "missing manifest.json" whatever the model wrote. Slice and full both showed FAIL after 3 turns. A Haiku agent named the cause itself in its turn-3 note;
+I confirmed it from the judge output (`tests/unit/test_audit_v2_golden.py:14`, missing `.../wt/tests/fixtures/audit_v2/manifest.json`), the Tier 1 tree at the fix commit, and
+`ls` of both worktrees. `validate_task.sh` did not catch it: it checks the fix out whole, so the files exist on the "green" side, and the "red on the parent" side was red for the wrong reason.
+Fix: overlay every file the fix commit adds or changes under `tests/` as bytes (pytest still runs only the `.py` files). Test first: two new checks in
+`test_manual.sh` were red (`got 'no'`, `got 'CONTINUE'`), then green. Only 555a199 of the six candidates has non-`.py` files under `tests/` (counted with `git diff-tree`).
+Replay: fresh worktrees, `prompt_0.txt` byte-identical to the old one (`cmp`), the model's original turn-1 reply applied unchanged -> PASS in both arms. The turn-2 and
+turn-3 replies of the old runs were written against wrong feedback and are not scored. Open: `validate_task.sh` still has the same blind spot (not changed here).
+
+## L23. T10 with Haiku, 5 tasks, two arms: results (2026-12-03 16:49Z to 2026-12-04 about 00:40 UTC+7)
+Model: Haiku (alias `haiku`) through sub-agents, not the free model of the plan. Up to 3 turns per task. Slice arm context 12 KB for 555a199 (first prompt sizes of the other
+slice prompts are in each `state.json`); full arm prompts 24.6-81.6 KB. Judge: tests of the fix commit + `tests/unit` after `./build.sh`, not `./check.sh`.
+| task | slice | full |
+|---|---|---|
+| ac860e5 | PASS turn 1 | PASS turn 1 |
+| 2e4e91b | PASS turn 1 | PASS turn 1 |
+| 7004722 | PASS turn 1 | PASS turn 1 |
+| 3a8f009 | PASS turn 3 (turn 1 wrong path prefix, turn 2 test red) | PASS turn 2 |
+| 555a199 | PASS turn 1 (after L22 fix) | PASS turn 1 (after L22 fix) |
+So 5/5 in both arms within 2 repair rounds. This does NOT decide Gate 0 of the plan. Differences from the plan: model (Haiku, not a free model), no `kronos-proxy` in the path,
+judge not `./check.sh`, slice cut by bytes (no tree-sitter/PPR), SEARCH/REPLACE not Hashline, full arm is Haiku too (not a top-tier baseline). The Tier 1 repo is public, so a
+remembered fix is possible (not tested). Sub-agents had tools; most used 1 call, full-arm 2e4e91b used 2 (what the second call was is not known). The slice arm showing no loss
+against full is 5 samples of one model. Token counts were not measured (bytes only).

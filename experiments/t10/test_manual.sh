@@ -13,4 +13,9 @@ check "next prompt written and carries the feedback" 1 "$(grep -c 'FEEDBACK' $D/
 r2=$(python3 -I "$HERE/manual.py" apply $D/b $D/junk.txt | head -1 | cut -d' ' -f1); check "wrong reply 2 continues" CONTINUE "$r2"
 r3=$(python3 -I "$HERE/manual.py" apply $D/b $D/junk.txt | head -1 | cut -d' ' -f1); check "wrong reply 3 fails" FAIL "$r3"
 check "record has 3 turns and verdict FAIL" "3 FAIL" "$(python3 -c "import json;r=json.load(open('$D/b/record.json'));print(len(r['turns']), r['verdict'])")"
+# task 555a199: the fix commit adds fixtures under tests/ that its test reads; they must be overlaid too
+python3 -I "$HERE/manual.py" prepare "$T1" 555a199 slice $D/f >/dev/null
+check "fixtures from the fix commit are overlaid" yes "$([ -f $D/f/wt/tests/fixtures/audit_v2/manifest.json ] && echo yes || echo no)"
+python3 -c "import sys;sys.path.insert(0,'$HERE');import fixblocks;print(fixblocks.real_blocks('$T1','555a199'),end='')" > $D/real2.txt
+check "true fix of 555a199 passes" PASS "$(python3 -I "$HERE/manual.py" apply $D/f $D/real2.txt | cut -d' ' -f1)"
 exit $bad

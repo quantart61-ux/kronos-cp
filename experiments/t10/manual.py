@@ -23,8 +23,13 @@ def prepare(t1, c, arm, work):
     rt.sh(["git", "-C", t1, "worktree", "add", "-q", "--detach", wt, c + "^"], t1)
     tests = subprocess.run(["git", "-C", t1, "diff-tree", "--no-commit-id", "--name-only", "-r", c, "--", "tests/*.py"],
                            capture_output=True, text=True).stdout.split()
-    for t in tests:
-        open(os.path.join(wt, t), "w").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{t}"], capture_output=True, text=True).stdout)
+    # overlay every file the fix commit changed under tests/ (fixtures too), as bytes; pytest still runs only the .py files
+    overlay = subprocess.run(["git", "-C", t1, "diff-tree", "--no-commit-id", "--name-only", "--diff-filter=AM", "-r", c, "--", "tests/"],
+                             capture_output=True, text=True).stdout.split()
+    for t in overlay:
+        dest = os.path.join(wt, t)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{t}"], capture_output=True).stdout)
     os.symlink(os.path.join(t1, ".venv"), os.path.join(wt, ".venv"))
     sl = subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_slice.py"), t1, c], capture_output=True, text=True).stdout
     ctx = sl if arm == "slice" else sl + "\n\n# FULL CONTEXT\n" + rt.full_context(wt)
