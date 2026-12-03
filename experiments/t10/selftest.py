@@ -32,13 +32,18 @@ class H(BaseHTTPRequestHandler):
 
 srv = HTTPServer(("127.0.0.1", 0), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-env = {"KRONOS_BASE": f"http://127.0.0.1:{srv.server_port}/v1", "PATH": "/usr/bin:/bin:/usr/local/bin"}
+import os
+env = {**os.environ, "KRONOS_BASE": f"http://127.0.0.1:{srv.server_port}/v1", "OMNIROUTE_API_KEY": "fake"}
 expect = {"real": ("PASS", ["APPLIED"]), "tests": ("FAIL", ["REJECTED_PATH"] * 3),
           "junk": ("FAIL", ["REJECTED_PATH"] * 3), "stale": ("FAIL", ["DOES_NOT_APPLY"] * 3), "error": ("API_ERROR", [None])}
 bad = 0
 for mode, (verdict, patches) in expect.items():
     MODE["m"] = mode
     out = subprocess.run([sys.executable, "-I", "run_task.py", T1, C, "slice", "fake"], capture_output=True, text=True, env=env)
+    if not out.stdout.strip():
+        print(f"FAIL {mode}: run_task.py printed nothing, exit {out.returncode}\n{out.stderr[-1500:]}")
+        bad += 1
+        continue
     rec = json.loads(out.stdout.strip().splitlines()[-1])
     got = [t.get("patch") for t in rec["turns"]]
     ok = rec["verdict"] == verdict and got == patches
