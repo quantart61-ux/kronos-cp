@@ -43,7 +43,7 @@ MUTATIONS=(
   'kronos/ledger.py|s/total += n$/total += 0/'
   'kronos/proxy.py|s/self.budget.session_total = ledger.session_tokens(self.cfg.audit_path)/self.budget.session_total = 0/'
   'kronos/merkle.py|s/return str(len(b)).encode("ascii") + b":" + b/return b/'
-  'kronos/merkle.py|s/key=lambda r: r\[0\].encode("utf-8"))\n    return _sha(b"".join(_lp(p)/XX/'
+  'kronos/merkle.py|s/rows = sorted(files, key=lambda r: r\[0\].encode("utf-8"))/rows = list(files)/'
   'kronos/merkle.py|s/if candidate == self.base or candidate in self.visited:/if candidate in self.visited:/'
   'kronos/merkle.py|s/if candidate == self.base or candidate in self.visited:/if candidate == self.base:/'
   'kronos/merkle.py|s/if self.last_tier == tier and self.last_sig == error_signature:/if self.last_sig == error_signature:/'
