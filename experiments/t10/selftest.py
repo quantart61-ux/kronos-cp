@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Self-test of run_task.py against a fake OpenAI-compatible server (no real model, no key).
+Cases on task ac860e5: the real fix diff -> PASS; a diff that edits a test -> REJECTED_PATH;
+garbage -> DOES_NOT_APPLY (x3 turns, FAIL); HTTP error body -> API_ERROR (not FAIL).
+usage: selftest.py TIER1_DIR"""
+import json
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+T1, C = sys.argv[1], "ac860e5"
+real = subprocess.run(["git", "-C", T1, "diff", f"{C}^", C, "--", "runtime_shield"], capture_output=True, text=True).stdout
+stale = ("--- a/runtime_shield/src/var_es.cpp\n+++ b/runtime_shield/src/var_es.cpp\n@@ -1 +1 @@\n-no such line\n+x\n")
+test_edit = ("--- a/tests/unit/test_var_es_pow2.py\n+++ b/tests/unit/test_var_es_pow2.py\n@@ -1 +1 @@\n-x\n+y\n")
+MODE = {"m": "real"}
+
+
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers["content-length"]))
+        m = MODE["m"]
+        body = {"error": {"message": "cooldown"}} if m == "error" else {"choices": [{"message": {"content": {
+            "real": "```diff\n" + real + "```", "tests": "```diff\n" + test_edit + "```", "junk": "no diff here", "stale": "```diff\n" + stale + "```"}[m]}}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+        b = json.dumps(body).encode()
+        self.send_response(200); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+    def log_message(self, *a):
+        pass
+
+
+srv = HTTPServer(("127.0.0.1", 0), H)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+env = {"KRONOS_BASE": f"http://127.0.0.1:{srv.server_port}/v1", "PATH": "/usr/bin:/bin:/usr/local/bin"}
+expect = {"real": ("PASS", ["APPLIED"]), "tests": ("FAIL", ["REJECTED_PATH"] * 3),
+          "junk": ("FAIL", ["REJECTED_PATH"] * 3), "stale": ("FAIL", ["DOES_NOT_APPLY"] * 3), "error": ("API_ERROR", [None])}
+bad = 0
+for mode, (verdict, patches) in expect.items():
+    MODE["m"] = mode
+    out = subprocess.run([sys.executable, "-I", "run_task.py", T1, C, "slice", "fake"], capture_output=True, text=True, env=env)
+    rec = json.loads(out.stdout.strip().splitlines()[-1])
+    got = [t.get("patch") for t in rec["turns"]]
+    ok = rec["verdict"] == verdict and got == patches
+    print(f"{'ok  ' if ok else 'FAIL'} {mode}: verdict={rec['verdict']} patches={got}")
+    bad += not ok
+sys.exit(1 if bad else 0)

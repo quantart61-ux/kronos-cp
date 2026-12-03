@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# T10 task validity filter. For a fix commit C of the Tier 1 repo: the task is valid only if the tests
+# added/changed by C FAIL on C's parent and PASS on C. Read-only on Tier 1 (uses a temporary worktree).
+# usage: validate_task.sh TIER1_DIR COMMIT
+set -u
+T1="$1"; C="$2"
+W="$(mktemp -d)/wt"
+cleanup() { git -C "$T1" worktree remove --force "$W" >/dev/null 2>&1; }
+trap cleanup EXIT
+tests=$(git -C "$T1" diff-tree --no-commit-id --name-only -r "$C" -- 'tests/*.py' | tr '\n' ' ')
+[ -n "$tests" ] || { echo "$C INVALID: no python test file in the commit"; exit 3; }
+run() {  # $1 = label, $2 = git rev of source, tests always taken from C
+  git -C "$T1" worktree add -q --detach "$W" "$2" || return 9
+  for t in $tests; do git -C "$T1" show "$C:$t" > "$W/$t"; done
+  ( cd "$W" && ln -s "$T1/.venv" .venv 2>/dev/null
+    ./build.sh >/dev/null 2>&1 || exit 8   # a clean worktree has no build/*.so; tests call the real kernels
+    .venv/bin/python -m pytest -q -x -p no:cacheprovider $tests >/dev/null 2>&1 ); rc=$?
+  echo "$C $1 pytest_exit=$rc"
+  git -C "$T1" worktree remove --force "$W"
+  return $rc
+}
+run parent "$C^"; p=$?
+run fix "$C"; f=$?
+if [ "$p" -eq 1 ] && [ "$f" -eq 0 ]; then echo "$C VALID (red on parent, green on fix) tests: $tests"; else echo "$C INVALID parent=$p fix=$f"; exit 1; fi
