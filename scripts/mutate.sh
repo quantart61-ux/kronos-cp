@@ -25,7 +25,7 @@ MUTATIONS=(
   'kronos/dlp.py|s/HEX_MIN_LEN, HEX_THRESHOLD = 32, 3.3/HEX_MIN_LEN, HEX_THRESHOLD = 32, 4.5/'
   'kronos/dlp.py|s/    if tok.startswith(b"DUMMY_TEST_KEY_") or _UUID.fullmatch(tok):/    if tok.startswith(b"DUMMY_TEST_KEY_") or _UUID.fullmatch(tok) or len(tok) in (40, 64):/'
   'kronos/dlp.py|s/    if dec is not None:/    if False:/'
-  'kronos/dlp.py|s/not in allow_hosts:/not in allow_hosts or True:/'
+  'kronos/dlp.py|s/lower() in allow_hosts/lower() in allow_hosts or True/'
   'kronos/proxy.py|s/block and request.headers.get("X-Kronos-Override-Hash") == m\["req_body_sha256"\]/block and request.headers.get("X-Kronos-Override-Hash")/'
   'kronos/hidden.py|s/rest = _EMOJI_TAG.sub("", t)/rest = t/'
   'kronos/hidden.py|s/\\U000E0061-\\U000E007A\]{2,6}/\\U000E0020-\\U000E007E]{1,30}/'
