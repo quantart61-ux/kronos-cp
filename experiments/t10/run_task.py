@@ -155,4 +155,5 @@ def main(t1, c, arm, model):
     print(json.dumps(rec))
 
 
-main(*sys.argv[1:5])
+if __name__ == "__main__":
+    main(*sys.argv[1:5])
