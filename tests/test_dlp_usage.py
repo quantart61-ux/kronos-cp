@@ -113,3 +113,16 @@ def test_budget_precheck_and_window():
 def test_db_url_needs_loopback_host_and_dev_password(url, blocked):
     got = dlp.scan(url, db_allow_hosts=("localhost", "127.0.0.1", "::1", "db"))
     assert bool(got) is blocked
+
+
+# OmniRoute answers HTTP 200 and puts the error INSIDE the stream (measured on the owner's WSL, 2026-12-03).
+def test_sidetap_sees_an_error_event_inside_a_200_stream():
+    t = SideTap()
+    t.feed(b'data: {"id":"chatcmpl-keepalive","model":"keepalive","choices":[]}\n\n' * 3)
+    t.feed(b'data: {"error":{"message":"All credentials ... cooling down","code":"model_cooldown"}}\n\n')
+    t.finish()
+    assert t.error_seen is True
+    ok = SideTap()
+    ok.feed(b'data: {"choices":[{"delta":{"content":"error handling"}}]}\n\ndata: [DONE]\n\n')
+    ok.finish()
+    assert ok.error_seen is False       # the word "error" in the text is not an error event

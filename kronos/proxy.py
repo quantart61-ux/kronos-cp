@@ -250,11 +250,14 @@ class Kronos:
             try:
                 tap.finish()
                 tokens, source = tap.total(est)
+                if tap.error_seen:      # the provider never ran the request: keepalive bytes are not usage
+                    tokens, source, ev = est, "LOCAL_UPPER_BOUND_EST", UPSTREAM_ERROR
             except NonFiniteUsage:
                 tokens, source, ev = est + len(tap._buf), "LOCAL_UPPER_BOUND_EST", "NON_FINITE_TELEMETRY"
             warn = self.budget.record(tokens, self.clock())
             self._audit("PROXY_REQUEST_DONE", 0, 0, {**m, "status": status, "tokens": tokens,
-                                                    "usage_source": source})
+                                                    "usage_source": source,
+                                                    "upstream_error": tap.error_seen})
             if ev == CLEAN:
                 ev = UPSTREAM_ERROR if status >= 500 else ("SOFT_BUDGET_WARN" if warn else CLEAN)
             self._apply(Event(ev))

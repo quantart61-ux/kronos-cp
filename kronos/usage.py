@@ -35,6 +35,7 @@ class SideTap:
         self._buf = bytearray()
         self.input_tokens: int | None = None
         self.output_tokens: int | None = None
+        self.error_seen = False     # an {"error": ...} event inside the stream (OmniRoute sends it with HTTP 200)
 
     def feed(self, chunk: bytes) -> None:
         self._buf += chunk
@@ -42,6 +43,8 @@ class SideTap:
     def _take(self, obj) -> None:
         if not isinstance(obj, dict):
             return
+        if isinstance(obj.get("error"), (dict, str)):
+            self.error_seen = True
         u = obj.get("usage")
         if obj.get("type") == "message_start" and isinstance(obj.get("message"), dict):
             u = obj["message"].get("usage")

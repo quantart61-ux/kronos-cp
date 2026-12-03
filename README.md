@@ -54,6 +54,9 @@ PYTHONPATH=. .venv/bin/python -m kronos ack --hash <trip_event_hash> --reason "w
 | P5-T8 corrupt log | test_p5_proxy.py | TRIPPED at start, log not appended to |
 
 ## Known limits (not hidden)
+- OmniRoute answers HTTP 200 and sends errors as an event inside the stream (`model_cooldown`, measured on WSL).
+  The proxy passes the bytes through unchanged, but treats such a request as an upstream error (not a clean request,
+  charged at the estimate, logged `upstream_error: true`). Whether the same happens on `/v1/messages`: not measured.
 - The budget is checked before a request; the answer's size is unknown then, so one request can overshoot
   the cap (P5-T6 shows 12,000 of 10,000). Enforcing `max_tokens` in the body would change the body (T4).
 - DLP is a heuristic. Measured false positives of tier 2: 6 of 13,419 library files, 1 of 10,950. A docker
