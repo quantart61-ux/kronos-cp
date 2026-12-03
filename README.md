@@ -18,7 +18,12 @@ No audit record, no egress: every request is written to the log (fsync) before i
 - D5: Tier 0 codes 3 and 7 appear only as `layer0_code` labels in the log.
 - D6: rule 103 hidden characters only (`kronos/hidden.py`): block bidi controls and any Unicode Tag
   outside a valid emoji tag sequence; zero-width/BOM/ZWJ/ZWNJ are counted in the log, never blocked.
-  Scanned on decoded JSON strings (\u escapes included). Injection signatures + override header: not done.
+  Scanned on decoded JSON strings (\u escapes included). `X-Kronos-Override-Hash: <sha256 of the body>` lets
+  exactly that body through (logged). It is a confirmation, not authorization: any client can compute it.
+  Injection signatures ("ignore the system prompt", `curl | sh`): not done.
+- Rule 101 tier 2 thresholds were measured, not taken from the RFC: hex >= 32 chars entropy > 3.3; other tokens
+  entropy > 3.8 with at least one digit and one letter. DB URLs with a password are allowed only for
+  `db_allow_hosts` (default localhost, 127.0.0.1, ::1).
 - D8: token estimate = request byte count (`LOCAL_UPPER_BOUND_EST`), not tiktoken x 1.15; see `kronos/usage.py`.
 
 ## Run
@@ -49,8 +54,8 @@ PYTHONPATH=. .venv/bin/python -m kronos ack --hash <trip_event_hash> --reason "w
 ## Known limits (not hidden)
 - The budget is checked before a request; the answer's size is unknown then, so one request can overshoot
   the cap (P5-T6 shows 12,000 of 10,000). Enforcing `max_tokens` in the body would change the body (T4).
-- DLP is a heuristic: entropy > 4.5 never fires on hex secrets; `\u`-escaped secrets are not seen;
-  `postgres://user:pass@` fires on local dev compose files.
+- DLP is a heuristic. Measured false positives of tier 2: 6 of 13,419 library files, 1 of 10,950. A docker
+  service host such as `@db:` is blocked unless added to `db_allow_hosts`. Hex shorter than 32 is not caught.
 - A trip caused by a corrupt or unreadable log has no trip record, so no ACK can clear it: fix or move
   the log, then restart.
 - Deleting the whole log resets the state (no off-machine anchor here; Tier 1 has `--anchor-push`).
