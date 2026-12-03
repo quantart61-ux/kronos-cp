@@ -42,6 +42,14 @@ MUTATIONS=(
   'kronos/ledger.py|s/except OSError as e:     # unreadable/except ZeroDivisionError as e:  #/'
   'kronos/ledger.py|s/total += n$/total += 0/'
   'kronos/proxy.py|s/self.budget.session_total = ledger.session_tokens(self.cfg.audit_path)/self.budget.session_total = 0/'
+  'kronos/merkle.py|s/return str(len(b)).encode("ascii") + b":" + b/return b/'
+  'kronos/merkle.py|s/rows = sorted(files, key=lambda r: r\[0\].encode("utf-8"))/rows = list(files)/'
+  'kronos/merkle.py|s/if candidate == self.base or candidate in self.visited:/if candidate in self.visited:/'
+  'kronos/merkle.py|s/if candidate == self.base or candidate in self.visited:/if candidate == self.base:/'
+  'kronos/merkle.py|s/if self.last_tier == tier and self.last_sig == error_signature:/if self.last_sig == error_signature:/'
+  'kronos/merkle.py|s/if self.last_tier == tier and self.last_sig == error_signature:/if self.last_tier == tier:/'
+  'kronos/merkle.py|s/return _sha(b"KRONOS_STATE_V1" + /return _sha(b"" + /'
+  'kronos/merkle.py|s/rows = sorted(decisions, key=lambda r: r\[0\])/rows = list(decisions)/'
 )
 if ! git diff --quiet -- kronos; then
   echo "REFUSE: kronos/ differs from git (leftover mutant?). Inspect: git diff -- kronos"; exit 2
