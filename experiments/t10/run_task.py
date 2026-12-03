@@ -74,7 +74,8 @@ def ask(model, messages):
             break
         except urllib.error.HTTPError as e:     # free tier: 429 = cool down, then try the same request again
             if e.code != 429 or retries >= 3:
-                raise
+                body = e.read(300).decode("utf-8", "replace") if hasattr(e, "read") else ""
+                raise RuntimeError(f"HTTP {e.code} {e.reason}: {body}")
             retries += 1
             time.sleep(float(os.environ.get("KRONOS_RETRY_SLEEP", "30")))
     if "error" in j:

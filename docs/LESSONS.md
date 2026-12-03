@@ -122,3 +122,14 @@ the owner's complaint. Now the script uses the environment variable if set, else
 refusing the file unless its mode is 600. The file is created once by the owner (hidden prompt, `umask 077`); the key is never printed or sent to Claude.
 Checked by hand: mode 644 refused; mode 600 with CRLF line end sent `Bearer <key>` to a fake endpoint (it answered 200); no key and no file prints the
 creation command. Found while testing: the help text had an unquoted `$k` and crashed under `set -u`; fixed.
+
+## L17. T10 attempt 4: 14 requests in a row got HTTP 429; the free daily quota is the likely cause (2026-12-03)
+Owner WSL, valid key (file mode 600), `~/t10_run4`, 13:11-13:33 UTC: slice 5 tasks and full 5 tasks all `HTTP 429 Too Many Requests` after 3 retries of
+30 s each; no model call succeeded, nothing was measured. 4 extra `401` records at the top of the slice file overlap in time with the 429 records
+(probably a second process writing the same file; not explained), so they are discarded.
+Cited limit: OpenRouter free (`:free`) models with fewer than 10 credits purchased allow 20 requests/minute and 50 requests/day
+(https://openrouter.ai/docs/api/reference/limits, fetched 2026-12-03). Hypothesis: today's earlier probes and attempts used up the 50.
+Not confirmed: the 429 body was not stored. Not known: when the daily window resets, and whether OmniRoute routes this model through a key of its own.
+Planning fact: one attempt costs up to 3 requests x 5 tasks x 2 arms = 30 (retries may count too), so on this tier only about one attempt fits per day.
+Fixes: the 429 body is stored in `api_error`; `run_all.sh` stops after 2 tasks in a row ending in 429 (exit 3) and `run_both.sh` then skips the other
+arm and prints the summary; selftest cases `quota` and `breaker` (red first; mutation `-ge 99` turns `breaker` red).

@@ -17,6 +17,9 @@ code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $O
 export KRONOS_EXTRA='{"reasoning":{"enabled":false}}' KRONOS_MAX_TOKENS=4000
 for arm in slice full; do
   [ -f "$OUT/t10_$arm.jsonl" ] && mv "$OUT/t10_$arm.jsonl" "$OUT/t10_${arm}_old_$TS.jsonl"
-  "$HERE/run_all.sh" "$T1" "$arm" "$M" "$OUT/t10_$arm.jsonl" >/dev/null
+  "$HERE/run_all.sh" "$T1" "$arm" "$M" "$OUT/t10_$arm.jsonl" | grep -E "^STOP" ; rc=${PIPESTATUS[0]}
+  if [ "$rc" -eq 3 ]; then
+    python3 -I "$HERE/report.py" "$OUT/t10_$arm.jsonl"; echo "STOP: quota or cool-down on the $arm arm; the other arm was not run."; exit 3
+  fi
 done
 python3 -I "$HERE/report.py" "$OUT/t10_slice.jsonl" "$OUT/t10_full.jsonl"
