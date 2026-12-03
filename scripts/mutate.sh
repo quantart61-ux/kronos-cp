@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
 MUTATIONS=(
-  'kronos/proxy.py|s/if self._audit("PROXY_REQUEST_ACCEPTED", 0, 0, {\*\*m, "input_tokens_est": est}) is None:/if False:/'
+  'kronos/proxy.py|s/"hidden_chars_logged": soft}) is None:/"hidden_chars_logged": soft}) is False:/'
   'kronos/proxy.py|s/            if findings:/            if False:/'
   'kronos/proxy.py|s/            if to == TRIPPED:/            if False:/'
   'kronos/proxy.py|s/        if not ok:      # P5-T8.*/        if False:/'
@@ -23,7 +23,7 @@ MUTATIONS=(
   'kronos/usage.py|s/if self.session_total + est > self.max_session_tokens:/if self.session_total > self.max_session_tokens:/'
   'kronos/dlp.py|s/or shannon(tok) <= ENTROPY_THRESHOLD/or shannon(tok) <= 99/'
   'kronos/hidden.py|s/rest = _EMOJI_TAG.sub("", t)/rest = t/'
-  'kronos/hidden.py|s/\U000E0061-\U000E007A]{2,6}/\U000E0020-\U000E007E]{1,30}/'
+  'kronos/hidden.py|s/\\U000E0061-\\U000E007A\]{2,6}/\\U000E0020-\\U000E007E]{1,30}/'
   'kronos/hidden.py|s/        texts = list(_strings(json.loads(raw)))/        texts = [raw.decode()]/'
   'kronos/proxy.py|s/            if block:/            if False:/'
   'kronos/ledger.py|s/except OSError as e:     # unreadable/except ZeroDivisionError as e:  #/'
