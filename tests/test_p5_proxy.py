@@ -267,3 +267,26 @@ def test_error_event_in_a_200_stream_is_an_upstream_error_not_a_clean_request(tm
     assert charged == len(body)         # nothing ran: charge the estimate, not the keepalive bytes
     done = [e for e in _events(tmp_path / "audit_zone_b.jsonl") if e["event_type"] == "PROXY_REQUEST_DONE"]
     assert done[0]["metrics"]["upstream_error"] is True
+
+
+# Budget survives a restart: session tokens are rebuilt from the PROXY_REQUEST_DONE records (RFC asks for it).
+def test_restart_rebuilds_session_budget_from_the_log(tmp_path, upstream):
+    body = json.dumps({"messages": [{"role": "user", "content": "x" * 300}]}).encode()
+
+    async def first():
+        async with running(tmp_path, upstream, max_session_tokens=10**6, max_tokens_per_5m=10**9) as (k, s, url):
+            for _ in range(2):
+                await _post(s, url, body)
+            return k.budget.session_total
+
+    spent = run(first())
+    assert spent > 0
+
+    async def second():
+        async with running(tmp_path, upstream, max_session_tokens=spent + 10, max_tokens_per_5m=10**9) as (k, s, url):
+            before = k.budget.session_total
+            status, _, headers = await _post(s, url, body)
+            return before, status, headers.get("X-Kronos-Code")
+    before, status, code = run(second())
+    assert before == spent
+    assert (status, code) == (429, "502")

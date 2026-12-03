@@ -48,3 +48,19 @@ def last_breaker_transition(path: str) -> tuple[str, str] | None:
             if ev.get("event_type") == "BREAKER_TRANSITION":
                 last = (ev["metrics"]["to"], h)
     return last
+
+
+def session_tokens(path: str) -> int:
+    """Sum of `tokens` over every PROXY_REQUEST_DONE record. Call only after verify() is ok."""
+    if not os.path.exists(path):
+        return 0
+    total = 0
+    with open(path, "rb") as f:
+        for line in f:
+            body, _ = audit.split_line(line)
+            ev = audit.parse_body(body).get("event", {})
+            if ev.get("event_type") == "PROXY_REQUEST_DONE":
+                n = ev.get("metrics", {}).get("tokens")
+                if type(n) is int and n >= 0:
+                    total += n
+    return total
