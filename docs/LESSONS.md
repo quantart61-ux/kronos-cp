@@ -178,7 +178,7 @@ Fix: overlay every file the fix commit adds or changes under `tests/` as bytes (
 Replay: fresh worktrees, `prompt_0.txt` byte-identical to the old one (`cmp`), the model's original turn-1 reply applied unchanged -> PASS in both arms. The turn-2 and
 turn-3 replies of the old runs were written against wrong feedback and are not scored. Open: `validate_task.sh` still has the same blind spot (not changed here).
 
-## L23. T10 with Haiku, 5 tasks, two arms: results (2026-12-03 16:49Z to 2026-12-04 about 00:40 UTC+7)
+## L23. T10 with Haiku, 5 tasks, two arms: results (slice started 2026-12-03T16:49:01Z, full started 2026-12-03T17:25:15Z)
 Model: Haiku (alias `haiku`) through sub-agents, not the free model of the plan. Up to 3 turns per task. Slice arm context 12 KB for 555a199 (first prompt sizes of the other
 slice prompts are in each `state.json`); full arm prompts 24.6-81.6 KB. Judge: tests of the fix commit + `tests/unit` after `./build.sh`, not `./check.sh`.
 | task | slice | full |
