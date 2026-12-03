@@ -36,6 +36,9 @@ MUTATIONS=(
   'kronos/dlp.py|s/all(t == user or/any(t == user or/'
   'kronos/usage.py|s/if now_ns - t < self.window_ns\]/if True]/'
   'kronos/proxy.py|s/window_ns=int(cfg.window_seconds \* 10\*\*9)/window_ns=300 * 10**9/'
+  'kronos/usage.py|s/        if isinstance(obj.get("error"), (dict, str)):/        if False:/'
+  'kronos/proxy.py|s/                if tap.error_seen:      # the provider/                if False:      # the provider/'
+  'kronos/proxy.py|s/"upstream_error": tap.error_seen}/"upstream_error": False}/'
   'kronos/ledger.py|s/except OSError as e:     # unreadable/except ZeroDivisionError as e:  #/'
 )
 if ! git diff --quiet -- kronos; then

@@ -248,3 +248,22 @@ def test_p5_t6_window_expires_on_the_real_clock(tmp_path, upstream):
     first, later = run(go())
     assert [(st, h.get("X-Kronos-Code")) for st, _, h in first] == [(200, None), (200, None), (429, "507")]
     assert later[0] == 200      # the old tokens left the window
+
+
+def test_error_event_in_a_200_stream_is_an_upstream_error_not_a_clean_request(tmp_path):
+    up = Upstream()
+    up.chunks = [b'data: {"model":"keepalive","choices":[]}\n\n'] * 4 + [
+        b'data: {"error":{"message":"cooling down","code":"model_cooldown"}}\n\n']
+    body = b'{"messages":[{"role":"user","content":"hi"}]}'
+
+    async def go():
+        async with running(tmp_path, up, max_session_tokens=10**9, max_tokens_per_5m=10**9) as (k, s, url):
+            k.snap = k.snap.__class__(state=DEGRADED, consecutive_clean=2, last_transition_ns=0)
+            res = await _post(s, url, body)
+            return res, k.snap, k.budget.session_total
+    (status, got, _), snap, charged = run(go())
+    assert status == 200 and got == b"".join(up.chunks)     # still passed through unchanged
+    assert snap.state == DEGRADED and snap.consecutive_clean == 0   # not counted towards recovery
+    assert charged == len(body)         # nothing ran: charge the estimate, not the keepalive bytes
+    done = [e for e in _events(tmp_path / "audit_zone_b.jsonl") if e["event_type"] == "PROXY_REQUEST_DONE"]
+    assert done[0]["metrics"]["upstream_error"] is True
