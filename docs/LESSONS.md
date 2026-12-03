@@ -144,3 +144,12 @@ Fixes: the key file wins over the environment and the source and key length are 
 `run_<timestamp>` directory; `report.py` prints the file modification time and the current time.
 `experiments/t10/test_run_both.sh` (5 cases, red first); mutations (env wins, no lock, 401 accepted) each make it red.
 A test of mine hung once because it waited for a fake server that never exited; fixed by killing it. Not in `check.sh` (needs the Tier 1 checkout).
+
+## L19. Which HTTP statuses make the Anthropic SDK retry (measured, no code change) (2026-12-03)
+A research summary (Gemini, from the owner's reports) said policy blocks must not use 503/429 because clients retry. Measured with the Anthropic Python SDK
+2.16.0 (default `max_retries = 2`) against a fake server that always answers one status, in a scratch venv:
+400 -> 1 request; 403 -> 1; 429 -> 3 (1.2 s); 500 -> 3; 502 -> 3; 503 -> 3 (1.3 s). After the retries the SDK raises; it does not hang.
+Not measured: Claude Code CLI (the claim "up to 10 retries" is unverified), other SDKs.
+Our proxy: DLP/hidden-char/zone/redirect blocks use 403 (no retry); a bad ACK uses 400; velocity and hard budget cap use 429; `TRIPPED` and an audit write
+failure use 503. Decision: no change. A velocity 429 is a rate signal where a client back-off is right; the hard cap trips the breaker so later requests get 503 anyway,
+and every retry is rejected locally without upstream cost. Open question for later: whether 3 audit records per blocked call is acceptable noise.
