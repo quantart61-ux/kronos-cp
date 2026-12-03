@@ -82,3 +82,17 @@ no extra = 146 completion tokens; `{"reasoning":{"enabled":false}}` = 2 tokens; 
 Decision, made AFTER seeing attempt 1 fail: keep the model, run with `KRONOS_EXTRA='{"reasoning":{"enabled":false}}'`
 and `KRONOS_MAX_TOKENS=4000`, for both arms. Attempt 1 (reasoning on) is invalid and is not mixed into the results.
 Risk (hypothesis): without reasoning the model may be weaker, which lowers the pass rate for BOTH arms; the comparison slice vs full stays fair.
+
+## L13. T10 attempt 2 (unified diff) applied 0 of 5; the edit format changes to SEARCH/REPLACE (2026-12-03)
+Attempt 2, slice arm, same model, `KRONOS_EXTRA={"reasoning":{"enabled":false}}`, max_tokens 4000, 10:58-11:03 UTC (owner's `t10_slice.jsonl`):
+ac860e5 DOES_NOT_APPLY x3; 3a8f009 DOES_NOT_APPLY x3; 2e4e91b REJECTED_PATH (no ---/+++ lines), DOES_NOT_APPLY x2;
+555a199 REJECTED_PATH (the model edited a TEST file, correctly blocked), DOES_NOT_APPLY x2; 7004722 DOES_NOT_APPLY, then HTTP 429 (API_ERROR).
+No patch reached the tests, so nothing was measured about slicing. The old runner did not store the `git apply` error, so the cause is a
+hypothesis: the whole-file slice has no line numbers and the model guessed the `@@` ranges. Two external reports (unverified here) say
+SEARCH/REPLACE beats unified diff for mid-tier models; that matches, it is not a measurement of ours.
+Decision, taken after seeing the failure and before any new run: the edit format becomes SEARCH/REPLACE blocks (exact text, each SEARCH
+must occur exactly once in an allowed file, all-or-nothing), for BOTH arms. Also: 429 is retried (3 times, 30 s), full replies and the
+apply detail are stored, the cut-mode slice no longer prints line numbers. Selftest first red (4 of 9 cases), then green; three runner
+mutations (allow tests/, accept ambiguous matches, no 429 retry) turn it red.
+Size note: slice 555a199 is 12,090 bytes; at the 2.30 bytes/token seen in L11 that is about 5,250 tokens, slightly above the 5K target.
+Not verified: that SEARCH/REPLACE raises the apply rate for this model (that is what the next run measures).
