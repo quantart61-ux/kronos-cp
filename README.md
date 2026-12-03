@@ -26,7 +26,7 @@ No audit record, no egress: every request is written to the log (fsync) before i
   `db_allow_hosts` (default localhost, 127.0.0.1, ::1) AND only when every token of the password (split on - _ .)
   is a dev word (local, ci, only, test, dev, changeme, ...) or the user name. `acp-local-only` passes;
   `Hunter2!` on localhost is blocked. `window_seconds` (default 300) sets the budget window.
-- D8: token estimate = request byte count (`LOCAL_UPPER_BOUND_EST`), not tiktoken x 1.15; see `kronos/usage.py`.
+- D8: token estimate = request byte count (`LOCAL_UPPER_BOUND_EST`), not tiktoken x 1.15; see `kronos/usage.py`. Measured (1 model, 9 cells): bytes/token 2.64-7.84, so it stays an upper bound; see `docs/LESSONS.md` L5.
 
 ## Run
 ```

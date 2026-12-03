@@ -1,0 +1,51 @@
+# Lessons log
+
+One entry per lesson. Each says what happened, the evidence, and what is still not verified.
+Entries are only things that were run or measured in this project; guesses are marked "hypothesis".
+
+## L1. A mutation script can lie
+`scripts/mutate.sh` counted a mutant as killed on any non-zero pytest exit. A sed that matched nothing,
+or a crash before tests ran, then looked like a kill. Fix: only exit 1 is "killed"; exit 0 is SURVIVED;
+anything else is INVALID; the script refuses to run on a dirty `git diff -- kronos` and restores with a trap.
+Consequence: commit before running `check.sh`. Tier 1 case study: `09-mutation-script-that-lied.md`.
+
+## L2. A threshold taken from a plan must be measured on real files
+Gemini's entropy thresholds for rule 101 gave 33 false positives and 0% recall on hex 40/64
+(hex entropy is at most 4.0 bit/char, so `> 4.5` can never match it). Prefix regexes first, entropy only
+as tier 2 and only next to a keyword. Measured on library files: tier 2 false positives 6 of 13,419 files.
+An external report (prompt6) states the same hex limit; it matches, it did not replace the measurement.
+
+## L3. "False-positive rate about 0%" was false for hidden characters
+Blocking any single zero-width character would trip 0.06-0.3% of files of normal libraries
+(zod, styled-jsx, CodeMirror, pip AUTHORS). Rule 103 blocks bidi controls and Unicode Tags outside a valid
+emoji tag sequence; zero-width, BOM and ZWJ/ZWNJ are only counted in the log. A "4 or more Tags" rule would
+have blocked the UK flags and passed 3-Tag attacks.
+
+## L4. HTTP 200 does not mean the request ran
+OmniRoute sends errors as an event inside a 200 SSE stream (`model_cooldown`, keepalive chunks).
+My first note "no usage in the stream" was WRONG: the bytes were keepalives. Retracted. The proxy now
+treats an error event as an upstream error and charges the estimate.
+
+## L5. Token estimate: byte count is an upper bound, and very pessimistic (2026-12-03)
+Measured on WSL through OmniRoute, one model (`openrouter/nvidia/nemotron-3.5-lightning:free`),
+non-stream, `max_tokens=1`, 9 cells (english / python / vietnamese x 200 / 2000 / 8000 chars):
+bytes per provider token = 5.24-5.85 (english), 2.64-3.52 (python), 7.65-7.84 (vietnamese).
+Request bytes were larger than provider tokens in all 9 cells (smallest ratio 2.64), so
+`estimate_tokens = len(raw)` stays a safe upper bound here; it over-counts by 2.6x to 7.8x.
+Decision: no code change. A smaller factor would rest on one model and one tokenizer.
+Not verified: other models/tokenizers, CJK text, the RFC's `ceil(1.15 * tiktoken)` (never run).
+
+## L6. Usage in the stream without `stream_options` (2026-12-03)
+Same model, `stream: true`, no `stream_options`: the last chunk carried `usage`
+(prompt 20, completion 8, source "reported"). One model, one prompt. A cache report says direct
+OpenAI-compatible APIs (OpenAI, DeepSeek, vLLM) may omit it; not measured here. The estimate fallback stays.
+
+## L7. Restart reset the budget (2026-12-03)
+The session token counter started at 0 after a restart, so a restart bypassed the cap. Now rebuilt from
+`PROXY_REQUEST_DONE` records. Test failed first (0 != 818), two mutations added. Not rebuilt: the 5-minute
+window (it uses a monotonic clock that does not survive a restart).
+
+## L8. Do not change code from a paper's numbers (2026-12-03)
+Three research reports were read for audit data. Numbers for Hashline (+8% average, JS-only cells,
+DeepSeek V3.2 -8.3 points), Format Tax, DDBENCH and others are secondary-source claims with no Python or C++20
+split in the report itself. They are labelled EXTERNAL_UNVERIFIED until a same-type measurement exists here.
