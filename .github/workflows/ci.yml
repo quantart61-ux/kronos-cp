@@ -1,0 +1,27 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kronos-cp
+      - name: Tier 1 at the pinned commit
+        run: |
+          git clone -q https://github.com/quantart61-ux/paranoid-audit-infra paranoid-audit-infra
+          git -C paranoid-audit-infra checkout -q "$(cat kronos-cp/TIER1_COMMIT)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: venv
+        working-directory: kronos-cp
+        run: python -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+      - name: check.sh
+        working-directory: kronos-cp
+        run: bash scripts/check.sh
