@@ -35,6 +35,9 @@ class SideTap:
         self._buf = bytearray()
         self.input_tokens: int | None = None
         self.output_tokens: int | None = None
+        self.cache_creation = 0     # Anthropic style only: input_tokens excludes these (OpenAI prompt_tokens include them)
+        self.cache_read = 0
+        self._anthropic = False
         self.error_seen = False     # an {"error": ...} event inside the stream (OmniRoute sends it with HTTP 200)
 
     def feed(self, chunk: bytes) -> None:
@@ -49,6 +52,12 @@ class SideTap:
         if obj.get("type") == "message_start" and isinstance(obj.get("message"), dict):
             u = obj["message"].get("usage")
         if isinstance(u, dict):
+            if "input_tokens" in u and "prompt_tokens" not in u:
+                self._anthropic = True
+                for key, attr in (("cache_creation_input_tokens", "cache_creation"), ("cache_read_input_tokens", "cache_read")):
+                    v = _num(u.get(key))
+                    if v is not None:
+                        setattr(self, attr, v)
             for key, attr in (("prompt_tokens", "input_tokens"), ("input_tokens", "input_tokens"),
                               ("completion_tokens", "output_tokens"), ("output_tokens", "output_tokens")):
                 if key in u:
@@ -75,7 +84,8 @@ class SideTap:
         """Tokens to charge and their source. Missing usage is never counted as 0: the input falls
         back to the estimate and the output to the response byte count (an over-estimate)."""
         if self.input_tokens is not None and self.output_tokens is not None:
-            return self.input_tokens + self.output_tokens, "PROVIDER_REPORTED"
+            extra = self.cache_creation + self.cache_read if self._anthropic else 0
+            return self.input_tokens + extra + self.output_tokens, "PROVIDER_REPORTED"
         return est_input + len(self._buf), "LOCAL_UPPER_BOUND_EST"
 
 
