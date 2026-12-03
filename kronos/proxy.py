@@ -12,13 +12,13 @@ from urllib.parse import urlsplit
 import aiohttp
 from aiohttp import web
 
-from . import dlp, ledger
+from . import dlp, hidden, ledger
 from .breaker import (ACK, CLEAN, DEGRADED, DLP_BLOCK, RECOVERY_PENDING, TRIPPED, UPSTREAM_ERROR,
                       Config, Event, Snapshot, bind_trip_hash, step)
 from .usage import Budget, NonFiniteUsage, SideTap, estimate_tokens
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
-NAMES = {101: "ERR_DLP_SECRET_DETECTED", 102: "ERR_ZONE_BOUNDARY_VIOLATION", 104: "ERR_POLICY_DENIED",
+NAMES = {101: "ERR_DLP_SECRET_DETECTED", 102: "ERR_ZONE_BOUNDARY_VIOLATION", 103: "ERR_PROMPT_INJECTION_BLOCKED", 104: "ERR_POLICY_DENIED",
          105: "ERR_PROXY_UPSTREAM_UNAVAILABLE", 106: "ERR_EGRESS_HOST_FORBIDDEN",
          501: "ERR_CIRCUIT_TRIPPED", 502: "ERR_BUDGET_CAP_EXCEEDED", 503: "ERR_AUDIT_WRITE_FAILED",
          505: "ERR_AUDIT_CHAIN_CORRUPTED", 506: "ERR_RECOVERY_ACK_INVALID", 507: "ERR_TOKEN_VELOCITY_SPIKE"}
@@ -184,6 +184,10 @@ class Kronos:
                 rec = self._audit("DLP_BLOCK", 101, None, {**m, "findings": [asdict(f) for f in findings]})
                 self._apply(Event(DLP_BLOCK))
                 return _err(403, 101, self.snap.state) if rec else _err(503, 503, self.snap.state)
+            block, soft = hidden.check(raw)
+            if block:
+                rec = self._audit("HIDDEN_CHAR_BLOCK", 103, None, {**m, "rule_id": block})
+                return _err(403, 103, self.snap.state) if rec else _err(503, 503, self.snap.state)
             est = estimate_tokens(raw)
             kind = self.budget.precheck(est, self.clock())
             if kind:
@@ -191,7 +195,8 @@ class Kronos:
                 self._audit("BUDGET_BLOCK", code, None, {**m, "input_tokens_est": est, "kind": kind})
                 self._apply(Event(kind))
                 return _err(429, code, self.snap.state)
-            if self._audit("PROXY_REQUEST_ACCEPTED", 0, 0, {**m, "input_tokens_est": est}) is None:
+            if self._audit("PROXY_REQUEST_ACCEPTED", 0, 0, {**m, "input_tokens_est": est,
+                                                         "hidden_chars_logged": soft}) is None:
                 return _err(503, 503, self.snap.state)      # P5-T3: no record, no egress
             if state == RECOVERY_PENDING:
                 self.recovery_busy = True

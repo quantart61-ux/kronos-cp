@@ -22,6 +22,10 @@ MUTATIONS=(
   'kronos/usage.py|s/self.max_session_tokens \* 8/self.max_session_tokens * 9/'
   'kronos/usage.py|s/if self.session_total + est > self.max_session_tokens:/if self.session_total > self.max_session_tokens:/'
   'kronos/dlp.py|s/or shannon(tok) <= ENTROPY_THRESHOLD/or shannon(tok) <= 99/'
+  'kronos/hidden.py|s/rest = _EMOJI_TAG.sub("", t)/rest = t/'
+  'kronos/hidden.py|s/\U000E0061-\U000E007A]{2,6}/\U000E0020-\U000E007E]{1,30}/'
+  'kronos/hidden.py|s/        texts = list(_strings(json.loads(raw)))/        texts = [raw.decode()]/'
+  'kronos/proxy.py|s/            if block:/            if False:/'
   'kronos/ledger.py|s/except OSError as e:     # unreadable/except ZeroDivisionError as e:  #/'
 )
 if ! git diff --quiet -- kronos; then
