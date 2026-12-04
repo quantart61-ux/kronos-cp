@@ -76,6 +76,9 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/--diff-filter=AM", "-r", c, "--", "tests\/"\]/--diff-filter=AM", "-r", c, "--", "tests\/*.py"]/'
   'experiments/t10/run_task.py|s/must be the bare file path/must be a path/'
   'experiments/t10/validate_task.sh|s/run_task.overlay_tests(\*sys.argv\[2:\])/[open(sys.argv[4]+"\/"+t,"wb") for t in []]/'
+  'experiments/t10/run_task.py|s/    ctx = slice_ if arm in ("slice", "lookup") else/    ctx = slice_ if arm in ("slice",) else/'
+  'experiments/t10/run_task.py|s/SYS + (NEED_NOTE if arm == "lookup" else "")/SYS + NEED_NOTE/'
+  'experiments/t10/run_task.py|s/    needs = parse_needs(reply) if arm == "lookup" and status == "NO_BLOCKS" else \[\]/    needs = parse_needs(reply) if arm == "lookup" else []/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
