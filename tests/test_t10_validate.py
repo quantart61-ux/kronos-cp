@@ -48,3 +48,24 @@ def test_real_fix_is_valid(tmp_path):
     r, c = _repo(tmp_path, code_fix=True)
     p = _run(r, c)
     assert p.returncode == 0 and "VALID" in p.stdout, p.stdout + p.stderr
+
+
+def test_task_needing_a_file_outside_the_editable_dirs_is_not_valid(tmp_path):
+    """da080c9 pattern (L42): the new test reads a docs file the fix commit changes; the model may edit only code dirs."""
+    r = tmp_path / "t1"
+    (r / "governance").mkdir(parents=True); (r / "tests").mkdir(); (r / "docs").mkdir()
+    (r / "build.sh").write_text("#!/bin/sh\nexit 0\n"); (r / "build.sh").chmod(0o755)
+    (r / "governance" / "v.py").write_text("V = 1\n")
+    (r / "docs" / "p.md").write_text("old policy\n")
+    os.symlink(sys.prefix, r / ".venv")
+    (r / ".gitignore").write_text(".venv\n")
+    (r / "tests" / "keep.txt").write_text("x\n")
+    _git(r, "init", "-q"); _git(r, "add", "-A"); _git(r, "commit", "-q", "-m", "parent")
+    (r / "governance" / "v.py").write_text("V = 2\n")
+    (r / "docs" / "p.md").write_text("new policy\n")
+    (r / "tests" / "test_x.py").write_text(
+        "import os, sys\nsys.path.insert(0, os.getcwd())\nfrom governance.v import V\n"
+        "def test_x():\n    assert V == 2\n    assert open('docs/p.md').read() == 'new policy\\n'\n")
+    _git(r, "add", "-A"); _git(r, "commit", "-q", "-m", "fix")
+    p = _run(r, _git(r, "rev-parse", "HEAD"))
+    assert p.returncode != 0 and "INVALID" in p.stdout and "solvable=1" in p.stdout, p.stdout
