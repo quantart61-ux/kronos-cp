@@ -94,3 +94,11 @@ def test_run_all_stops_on_two_payment_errors(tmp_path):
     out = subprocess.run(["bash", str(d / "run_all.sh"), "/t1", "slice", "m", str(tmp_path / "a.jsonl")], capture_output=True, text=True, env=_env())
     assert out.returncode == 3, out.stdout
     assert len(open(tmp_path / "a.jsonl").read().splitlines()) == 2
+
+
+def test_run_all_stops_on_two_claude_cli_errors(tmp_path):
+    d = _tree(tmp_path)
+    (d / "run_task.py").write_text('import json, sys\nprint(json.dumps({"task": sys.argv[2], "arm": sys.argv[3], "verdict": "API_ERROR", '
+                                   '"turns": [{"api_error": "claude error: usage limit"}]}))\n')
+    out = subprocess.run(["bash", str(d / "run_all.sh"), "/t1", "slice", "m", str(tmp_path / "a.jsonl")], capture_output=True, text=True, env=_env())
+    assert out.returncode == 3, out.stdout

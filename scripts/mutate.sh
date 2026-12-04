@@ -83,7 +83,11 @@ MUTATIONS=(
   'experiments/t10/run_both.sh|s/ARMS="\${KRONOS_ARMS:-slice full}"/ARMS="slice full"/'
   'experiments/t10/run_all.sh|s/for c in \${KRONOS_TASKS:-/for c in ${UNSET_X:-/'
   'experiments/t10/run_both.sh|s/KRONOS_MAX_TOKENS="\${KRONOS_MAX_TOKENS:-4000}"/KRONOS_MAX_TOKENS=4000/'
-  'experiments/t10/run_all.sh|s/grep -qE .HTTP (429|402)./grep -qE "HTTP 429"/'
+  'experiments/t10/run_all.sh|s/grep -qE .HTTP (429|402)|claude (exit|error)./grep -qE "HTTP 429|claude (exit|error)"/'
+  'experiments/t10/run_all.sh|s/grep -qE .HTTP (429|402)|claude (exit|error)./grep -qE "HTTP (429|402)"/'
+  'experiments/t10/run_task.py|s/"--model", model, "--tools", "", "--system-prompt-file"/"--model", model, "--system-prompt-file"/'
+  'experiments/t10/run_task.py|s/capture_output=True, text=True, cwd=empty, timeout=600)/capture_output=True, text=True, timeout=600)/'
+  'experiments/t10/run_task.py|s/    if j.get("is_error"):/    if False:/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
