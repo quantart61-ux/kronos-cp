@@ -56,3 +56,32 @@ def test_run_both_arms_override(tmp_path):
     rep = [l for l in out.stdout.splitlines() if l.startswith("REPORT")]
     assert len(rep) == 1, out.stdout + out.stderr
     assert [os.path.basename(p) for p in rep[0].split()[1:]] == ["t10_slice.jsonl", "t10_lookup.jsonl", "t10_full.jsonl"]
+
+
+def test_run_both_max_tokens_default_and_override(tmp_path):
+    d = _tree(tmp_path)
+    (d / "run_task.py").write_text('import json, os, sys\nprint(json.dumps({"task": sys.argv[2], "arm": sys.argv[3], '
+                                   '"verdict": "PASS", "turns": [], "mt": os.environ.get("KRONOS_MAX_TOKENS")}))\n')
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("content-length", 0)))
+            self.send_response(400); self.send_header("content-length", "2"); self.end_headers(); self.wfile.write(b"{}")
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    import glob
+    import json
+    try:
+        for want, extra in (("4000", {}), ("16000", {"KRONOS_MAX_TOKENS": "16000"})):
+            out_dir = tmp_path / f"o{want}"
+            env = _env(OMNIROUTE_API_KEY="x", KRONOS_KEY_FILE=str(tmp_path / "none"), KRONOS_BASE=f"http://127.0.0.1:{srv.server_port}/v1",
+                       KRONOS_ARMS="slice", KRONOS_TASKS="bff52e9", **extra)
+            env.pop("KRONOS_MAX_TOKENS", None) if not extra else None
+            subprocess.run(["bash", str(d / "run_both.sh"), "/t1", "m", str(out_dir)], capture_output=True, text=True, env=env)
+            rec = json.loads(open(glob.glob(str(out_dir / "run_*" / "t10_slice.jsonl"))[0]).readline())
+            assert rec["mt"] == want
+    finally:
+        srv.shutdown()

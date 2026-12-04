@@ -22,7 +22,7 @@ code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H "Authorization: B
 case "$code" in 401|403|000) echo "STOP: chat endpoint answered HTTP $code for this key (need an answer other than 401/403/000)"; exit 2;; esac
 OUT="$OUT/run_$TS"; mkdir -p "$OUT"
 echo "run started $(date -u +%FT%TZ), results in $OUT"
-export KRONOS_EXTRA='{"reasoning":{"enabled":false}}' KRONOS_MAX_TOKENS=4000
+export KRONOS_EXTRA='{"reasoning":{"enabled":false}}' KRONOS_MAX_TOKENS="${KRONOS_MAX_TOKENS:-4000}"
 ARMS="${KRONOS_ARMS:-slice full}"
 for arm in $ARMS; do
   "$HERE/run_all.sh" "$T1" "$arm" "$M" "$OUT/t10_$arm.jsonl" | grep -E "^STOP" ; rc=${PIPESTATUS[0]}
