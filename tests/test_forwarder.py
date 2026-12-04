@@ -95,6 +95,7 @@ def test_upstream_down_gives_502_without_key():
                 return r.status, await r.text()
     status, text = run(go())
     assert status == 502 and KEY not in text
+    assert text == '{"error": "upstream unavailable: ClientConnectorError"}'     # class name only, no host or message
 
 
 def test_refuses_bad_setup():
