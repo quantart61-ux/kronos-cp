@@ -82,6 +82,7 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/        return \["\.\/check\.sh"\]/        return [".venv\/bin\/python", "-m", "pytest", "-q", "tests\/unit"]/'
   'experiments/t10/run_both.sh|s/ARMS="\${KRONOS_ARMS:-slice full}"/ARMS="slice full"/'
   'experiments/t10/run_all.sh|s/for c in \${KRONOS_TASKS:-/for c in ${UNSET_X:-/'
+  'experiments/t10/run_both.sh|s/KRONOS_MAX_TOKENS="\${KRONOS_MAX_TOKENS:-4000}"/KRONOS_MAX_TOKENS=4000/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
