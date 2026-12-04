@@ -113,7 +113,39 @@ def sh(cmd, cwd, timeout=900):
     return p.returncode, (p.stdout + p.stderr)
 
 
+def flatten(messages):
+    """One prompt from a conversation (same layout as manual.py): first user message, then each earlier reply and its feedback."""
+    rest = messages[1:]
+    parts = [rest[0]["content"]]
+    for i in range(1, len(rest) - 1, 2):
+        parts.append("\n\n===== YOUR EARLIER REPLY =====\n" + rest[i]["content"] + "\n\n===== FEEDBACK =====\n" + rest[i + 1]["content"])
+    return "".join(parts)
+
+
+def ask_cli(model, messages):
+    """The owner's Claude Code as the model: print mode, no tools, empty working directory, no saved session."""
+    with tempfile.TemporaryDirectory() as d:
+        sysf, empty = os.path.join(d, "system.txt"), os.path.join(d, "empty")
+        with open(sysf, "w") as f:
+            f.write(messages[0]["content"])
+        os.mkdir(empty)
+        p = subprocess.run(["claude", "-p", "--model", model, "--tools", "", "--system-prompt-file", sysf,
+                                "--output-format", "json", "--max-turns", "1", "--no-session-persistence", "--strict-mcp-config"],
+                           input=flatten(messages), capture_output=True, text=True, cwd=empty, timeout=600)
+    if p.returncode != 0:
+        raise RuntimeError(f"claude exit {p.returncode}: {(p.stderr or p.stdout)[-300:]}")
+    j = json.loads(p.stdout)
+    if j.get("is_error"):
+        raise RuntimeError(f"claude error: {str(j.get('result'))[:300]}")
+    u = j.get("usage", {})
+    prompt = sum(int(u.get(k, 0) or 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+    return j.get("result"), {"prompt_tokens": prompt, "completion_tokens": u.get("output_tokens"), "cost_usd": j.get("total_cost_usd"),
+                             "finish_reason": j.get("stop_reason"), "retries": 0, "raw_usage": u}
+
+
 def ask(model, messages):
+    if os.environ.get("KRONOS_BACKEND") == "claude-cli":
+        return ask_cli(model, messages)
     body = {**json.loads(os.environ.get("KRONOS_EXTRA", "{}")),       # e.g. {"reasoning": {"enabled": false}}
             "model": model, "messages": messages, "stream": False,
             "max_tokens": int(os.environ.get("KRONOS_MAX_TOKENS", "4000"))}
