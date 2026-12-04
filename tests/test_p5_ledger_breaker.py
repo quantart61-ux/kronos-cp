@@ -105,6 +105,16 @@ def test_recovery_needs_k_clean_in_a_row():
     assert s.state == B.NORMAL
 
 
+def test_every_fault_during_recovery_trips_again():
+    """Deterministic version of one property: no fault kind is tolerated while RECOVERY_PENDING."""
+    kinds = sorted(B.HARD | B.SOFT | {B.DLP_BLOCK, B.VELOCITY_TRIP, B.UPSTREAM_ERROR})
+    for kind in kinds:
+        s = B.Snapshot(state=B.TRIPPED, trip_event_hash=TRIP_HASH)
+        s, _ = B.step(s, B.Event(B.ACK, TRIP_HASH, "checked the disk, ok"), 1)
+        s, code = B.step(s, B.Event(kind), 2)
+        assert (s.state, code, s.trip_reason) == (B.TRIPPED, 0, kind), kind
+
+
 def test_dlp_window_degrades_at_3_and_trips_at_5():
     s, states = B.Snapshot(), []
     for i in range(5):

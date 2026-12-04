@@ -10,6 +10,8 @@ MUTATIONS=(
   'kronos/proxy.py|s/            if findings:/            if False:/'
   'kronos/proxy.py|s/            if to == TRIPPED:/            if False:/'
   'kronos/proxy.py|s/        if not ok:      # P5-T8.*/        if False:/'
+  'experiments/t10/run_task.py|s/ or ".." in p or not os.path.isfile(full)/ or not os.path.isfile(full)/'
+  'experiments/t10/run_task.py|s/return NEED.findall(text)\[:3\]/return NEED.findall(text)[:9]/'
   'experiments/t10/run_task.py|s/    if len(hits) != 1:/    if len(hits) < 1:/'
   'experiments/t10/run_task.py|s/        add = fi\[len(si):\]/        add = ""/'
   'kronos/proxy.py|s/return _err(403, code, self.snap.state)/return _err(429, code, self.snap.state)/'

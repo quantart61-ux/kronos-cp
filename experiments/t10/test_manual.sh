@@ -18,4 +18,8 @@ python3 -I "$HERE/manual.py" prepare "$T1" 555a199 slice $D/f >/dev/null
 check "fixtures from the fix commit are overlaid" yes "$([ -f $D/f/wt/tests/fixtures/audit_v2/manifest.json ] && echo yes || echo no)"
 python3 -c "import sys;sys.path.insert(0,'$HERE');import fixblocks;print(fixblocks.real_blocks('$T1','555a199'),end='')" > $D/real2.txt
 check "true fix of 555a199 passes" PASS "$(python3 -I "$HERE/manual.py" apply $D/f $D/real2.txt | cut -d' ' -f1)"
+# lookup arm: the NEED note is only in the lookup arm; slice and full prompts do not carry it
+python3 -I "$HERE/manual.py" prepare "$T1" ac860e5 lookup $D/l >/dev/null
+check "lookup prompt has the NEED note" 1 "$(grep -c 'NEED: <path>' $D/l/prompt_0.txt)"
+check "slice prompt has no NEED note" 0 "$(grep -c 'NEED: <path>' $D/a/prompt_0.txt)"
 exit $bad

@@ -32,8 +32,8 @@ def prepare(t1, c, arm, work):
         open(dest, "wb").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{t}"], capture_output=True).stdout)
     os.symlink(os.path.join(t1, ".venv"), os.path.join(wt, ".venv"))
     sl = subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_slice.py"), t1, c], capture_output=True, text=True).stdout
-    ctx = sl if arm == "slice" else sl + "\n\n# FULL CONTEXT\n" + rt.full_context(wt)
-    prompt = rt.SYS + "\n\n" + ctx
+    ctx = sl if arm in ("slice", "lookup") else sl + "\n\n# FULL CONTEXT\n" + rt.full_context(wt)
+    prompt = rt.SYS + (rt.NEED_NOTE if arm == "lookup" else "") + "\n\n" + ctx
     open(os.path.join(work, "prompt_0.txt"), "w").write(prompt)
     st = {"task": c, "arm": arm, "t1": t1, "tests": tests, "turn": 0, "context_bytes": len(ctx.encode()),
           "start": time.strftime("%FT%TZ", time.gmtime()), "turns": [], "conversation": [prompt]}
@@ -52,7 +52,11 @@ def apply(work, replyfile):
     else:
         status, detail = rt.apply_blocks(wt, rt.parse_blocks(reply))
         t["patch"], t["detail"] = status, detail[:400]
-        if status != "APPLIED":
+        needs = rt.parse_needs(reply) if st["arm"] == "lookup" and status == "NO_BLOCKS" else []
+        if needs:
+            t["patch"], t["needs"] = "NEED", needs
+            fb = "Files you asked for:\n\n" + rt.read_needed(wt, needs) + "\n\nNow reply with edit blocks."
+        elif status != "APPLIED":
             fb = f"Rejected ({status}): {detail}. Copy the SEARCH text exactly from the file."
         else:
             b = rt.sh(["./build.sh"], wt)
