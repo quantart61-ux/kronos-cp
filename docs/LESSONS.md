@@ -306,3 +306,8 @@ Why the slice arm failed, from the turn-0 replies (owner pasted them): on bff52e
 Two confounds: (1) `max_tokens` 4000 truncates answers on tasks of 76 to 219 changed lines; (2) the set-2 slices are 7928 to 17065 prompt tokens at turn 0, above the plan's "under 5K tokens" (the byte cut of `build_slice.py` plus whole test files).
 What it supports (hypothesis, one model, one run): a byte-cut slice without a lookup channel is not enough on the larger tasks; the model says so itself. What it does not show: anything about lookup or full (no valid data), or Gate 0.
 Change: `run_both.sh` no longer forces `KRONOS_MAX_TOKENS=4000`; it keeps 4000 as the default and takes the environment value (test red first, 1 mutation). The value for the rerun must be fixed before it runs and be the same for all arms.
+
+## L39. Task set 2, second attempt (2026-12-04): no credit again; 402 now stops the run
+Setup as L38 with `KRONOS_MAX_TOKENS=16000` (agreed before the run, all arms). Start 2026-12-04T12:32:07Z. HTTP 402 from the 6th request on: lookup and full have no model result; slice has 2 model results (bff52e9 and b184524 FAIL, NO_BLOCKS in all 3 turns, every turn ended with `stop`, not `length`) and 0e1030e cut by 402 at turn 2.
+This repeats L38 on the same two tasks with the token limit removed as a cause: the slice lacks code and the model does not edit. Still one model.
+Harness fault: the stop rule of `run_all.sh` counted only HTTP 429, so after the credit ran out it sent all remaining requests (each refused). Now 429 or 402 count; test red first, 1 mutation.
