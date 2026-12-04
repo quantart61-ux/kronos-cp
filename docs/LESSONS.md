@@ -232,3 +232,11 @@ CI on PR 27 failed (`test_fallback_refuses_when_two_places_match`, 97 passed 1 f
 Fix, test first: with the old script and `run_task.py` dirtied by hand it did not refuse (exit 0, no REFUSE line: red); with the new one it prints REFUSE and exits 2 (green). The guard and `restore` now cover every
 mutated file; the bracket is escaped; the corrected source is `!= 1`. After the fix: `scripts/check.sh` exit 0, 57 mutations killed, 0 INVALID or SURVIVED, working tree clean afterwards.
 Lesson: check `git status` and `git diff` before `git add -A` when a mutation run has happened; a green summary line is not evidence (judge the exit code and the tree).
+
+## L29. Reserve task bff52e9 (76-line code diff): slice fails, full passes (2026-12-04, started 04:26:46Z)
+Same protocol as L23 (Haiku, sub-agent per turn, replies applied unchanged by `manual.py`, up to 3 turns; `apply` resets the source directories before every non-passing turn, so each turn is a fresh attempt from the original file).
+Slice arm (prompt 18651 bytes, context 18364): 3 turns, all `NO_BLOCKS`. Each reply said the excerpt cuts out `_guard_anchor`, `_engine`, `_Locked`, `parse_losses` and the `--anchor` argparse setup and asked for the full
+`governance/risk_cli.py`; verdict FAIL. Full arm (prompt 71352 bytes): turn 1 applied, build 0, task tests 0, suite 1 (a failure in `tests/unit`); turn 2 PASS (build 0, task 0, suite 0). So on the one task whose diff is larger than
+the other five, the byte-cut slice lost what the model needed and the model said so by name.
+Not shown: that a lookup channel (plan phase 0 item 5) would fix it (not built, not tried); one task, one model; the full-arm agents used 2 tool calls instead of 1 (what the second call read is not known, so a
+second read of repository files cannot be excluded for that arm; the slice agents used 1). With bff52e9 the T10 count is: full 6/6, slice 5/6.
