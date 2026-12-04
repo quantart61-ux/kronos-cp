@@ -202,7 +202,7 @@ class Kronos:
                 code = 502 if kind == "HARD_BUDGET_CAP" else 507
                 self._audit("BUDGET_BLOCK", code, None, {**m, "input_tokens_est": est, "kind": kind})
                 self._apply(Event(kind))
-                return _err(429, code, self.snap.state)
+                return _err(403, code, self.snap.state)
             if self._audit("PROXY_REQUEST_ACCEPTED", 0, 0, {**m, "input_tokens_est": est,
                                                          "hidden_chars_logged": soft}) is None:
                 return _err(503, 503, self.snap.state)      # P5-T3: no record, no egress

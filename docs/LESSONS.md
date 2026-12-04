@@ -192,3 +192,10 @@ So 5/5 in both arms within 2 repair rounds. This does NOT decide Gate 0 of the p
 judge not `./check.sh`, slice cut by bytes (no tree-sitter/PPR), SEARCH/REPLACE not Hashline, full arm is Haiku too (not a top-tier baseline). The Tier 1 repo is public, so a
 remembered fix is possible (not tested). Sub-agents had tools; most used 1 call, full-arm 2e4e91b used 2 (what the second call was is not known). The slice arm showing no loss
 against full is 5 samples of one model. Token counts were not measured (bytes only).
+
+## L24. Budget blocks now return 403, reversing the "no change" of L19 (2026-12-04)
+Owner's latest plan (phase 0, item 1) says policy and rate blocks must not use a status the SDKs retry. L19 had kept 429 for hard cap (502) and 5-minute velocity (507) with
+the argument that a client back-off is right and retries are rejected cheaply. The owner chose to follow the plan, so the decision is changed: `kronos/proxy.py` returns 403 for both.
+Still 503 for `TRIPPED` and audit-write failure. Evidence: 4 assertions in `tests/test_p5_proxy.py` changed first and were red (2 + 2 failures), then one line of code, 92 passed;
+`scripts/mutate.sh` got a mutation that puts 429 back (55/55 killed); `scripts/check.sh` exit 0. Not measured: how Claude Code CLI reacts to 403 (the plan's "up to 10 retries"
+is still unverified), and the effect on a real client session.
