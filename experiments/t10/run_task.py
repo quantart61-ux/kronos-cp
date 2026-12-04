@@ -173,6 +173,15 @@ def repair_message(feedback):
     return feedback + "\n" + REPAIR
 
 
+def suite_cmd(judge):
+    """After the fix commit's own tests pass: tests/unit (default) or the full ./check.sh of Tier 1 (KRONOS_JUDGE=check)."""
+    if judge in (None, "", "unit"):
+        return [".venv/bin/python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/unit"]
+    if judge == "check":
+        return ["./check.sh"]
+    raise ValueError(f"unknown KRONOS_JUDGE {judge!r} (unit or check)")
+
+
 def initial_messages(arm, slice_, wt):
     """slice and lookup see the slice; full sees the slice plus the whole code; only lookup is told about NEED."""
     ctx = slice_ if arm in ("slice", "lookup") else slice_ + "\n\n# FULL CONTEXT\n" + full_context(wt)
@@ -224,7 +233,7 @@ def main(t1, c, arm, model):
                 else:
                     b = sh(["./build.sh"], wt)
                     r1 = sh([".venv/bin/python", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests], wt)
-                    r2 = sh([".venv/bin/python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/unit"], wt) if r1[0] == 0 else (None, "")
+                    r2 = sh(suite_cmd(os.environ.get("KRONOS_JUDGE")), wt) if r1[0] == 0 else (None, "")
                     t["build_rc"], t["task_rc"], t["suite_rc"] = b[0], r1[0], r2[0]
                     if b[0] == 0 and r1[0] == 0 and r2[0] == 0:
                         passed = True; rec["turns"].append(t); break
@@ -240,6 +249,7 @@ def main(t1, c, arm, model):
         sh(["git", "-C", t1, "worktree", "remove", "--force", wt], t1)
         rec["end"] = time.strftime("%FT%TZ", time.gmtime())
         rec["command"] = " ".join(sys.argv)
+        rec["judge"] = os.environ.get("KRONOS_JUDGE") or "unit"
         rec["extra"] = os.environ.get("KRONOS_EXTRA", ""); rec["max_tokens"] = os.environ.get("KRONOS_MAX_TOKENS", "4000")
     print(json.dumps(rec))
 

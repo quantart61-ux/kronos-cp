@@ -79,6 +79,9 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/    ctx = slice_ if arm in ("slice", "lookup") else/    ctx = slice_ if arm in ("slice",) else/'
   'experiments/t10/run_task.py|s/SYS + (NEED_NOTE if arm == "lookup" else "")/SYS + NEED_NOTE/'
   'experiments/t10/run_task.py|s/    needs = parse_needs(reply) if arm == "lookup" and status == "NO_BLOCKS" else \[\]/    needs = parse_needs(reply) if arm == "lookup" else []/'
+  'experiments/t10/run_task.py|s/        return \["\.\/check\.sh"\]/        return [".venv\/bin\/python", "-m", "pytest", "-q", "tests\/unit"]/'
+  'experiments/t10/run_both.sh|s/ARMS="\${KRONOS_ARMS:-slice full}"/ARMS="slice full"/'
+  'experiments/t10/run_all.sh|s/for c in \${KRONOS_TASKS:-/for c in ${UNSET_X:-/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
