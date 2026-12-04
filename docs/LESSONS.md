@@ -216,3 +216,11 @@ Reading against the plan: kernel is above 6.6, not 5.15, so the plan's `--tmp-ov
 systemd is PID 1 and the delegated controllers are exactly cpu, memory, pids.
 Not measured: whether `--tmp-overlay` works on this kernel after a newer bwrap is built; fork-bomb and memory-leak behaviour under `systemd-run --user --scope`; whether `.git` can be renamed inside a sandbox.
 Not determined: the third command (OmniRoute SSE, H2) printed nothing at all; `curl -s` hides errors, so it is unknown whether OmniRoute was down, refused the request, or sent an empty body.
+
+## L27. SEARCH/REPLACE: whitespace-tolerant fallback, exact match first (2026-12-04)
+Plan phase 0 item 4 asks for a whitespace fallback for SEARCH/REPLACE. `apply_blocks` in `experiments/t10/run_task.py` now tries the exact text first (unchanged); only when it is absent does it compare whole lines
+with surrounding whitespace removed, requires exactly one match (else `AMBIGUOUS_MATCH` / `NO_MATCH`), and shifts the replacement by the indentation difference; tabs against spaces are not guessed.
+Evidence: `tests/test_t10_apply_ws.py`, 6 tests, 4 red before the code and 6 green after; two new mutations killed (57/57); `scripts/check.sh` exit 0.
+Not measured: how often a model's SEARCH text differs only by whitespace (in the 10 T10 runs of 2026-12-03 every reply that applied matched exactly, so this fallback was not needed there;
+this is from the run notes, not a new count). NOT done from item 4: Hashline (line-hash anchored edits). I have no specification of its format in this repo and no measurement of its benefit
+(the "+8%" figure in the reports is JS-only, see L-notes above); I will not invent a format. Also not done: dropping the JSON wrapper elsewhere, and model-family routing.

@@ -37,7 +37,7 @@ def _ws_match(cur, search, replace):
     if j0 is None:
         return None, 0
     hits = [i for i in range(len(cl) - len(sl) + 1) if [l.strip() for l in cl[i:i + len(sl)]] == key]
-    if len(hits) != 1:
+    if len(hits) < 1:
         return None, len(hits)
     i = hits[0]
     fi, si = cl[i + j0][:len(cl[i + j0]) - len(cl[i + j0].lstrip())], sl[j0][:len(sl[j0]) - len(sl[j0].lstrip())]
