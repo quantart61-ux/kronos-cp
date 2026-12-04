@@ -12,6 +12,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("serve")
     s.add_argument("--config", default=".kronos/proxy_policy.toml")
     s.add_argument("--port", type=int, default=18080)
+    f = sub.add_parser("forward", help="loopback forwarder; env KRONOS_FWD_TARGET and KRONOS_FWD_KEY")
+    f.add_argument("--port", type=int, default=18081)
     v = sub.add_parser("verify-chain")
     v.add_argument("path")
     a = sub.add_parser("ack")
@@ -28,6 +30,10 @@ def main(argv=None) -> int:
             return 0
         print(f"505 ERR_AUDIT_CHAIN_CORRUPTED first bad seq_id={seq}: {msg}")
         return 1
+    if args.cmd == "forward":
+        from .forwarder import serve
+        serve(args.port)
+        return 0
     if args.cmd == "ack":
         req = urllib.request.Request(f"http://127.0.0.1:{args.port}/kronos/ack", method="POST",
                                      data=json.dumps({"trip_event_hash": args.hash, "reason": args.reason}).encode(),
