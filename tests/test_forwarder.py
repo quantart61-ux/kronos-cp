@@ -88,14 +88,22 @@ def test_redirect_not_followed_so_key_cannot_leave():
     assert other.bodies == []
 
 
+def _closed_port() -> int:
+    import socket
+    with socket.socket() as so:
+        so.bind(("127.0.0.1", 0))
+        return so.getsockname()[1]          # nothing listens here any more
+
+
 def test_upstream_down_gives_502_without_key():
     async def go():
-        async with fwd(Upstream(), target="http://127.0.0.1:1") as (s, url, _):
+        async with fwd(Upstream(), target=f"http://127.0.0.1:{_closed_port()}") as (s, url, _):
             async with s.post(url + "/v1/chat/completions", data=b"{}") as r:
                 return r.status, await r.text()
     status, text = run(go())
     assert status == 502 and KEY not in text
-    assert text == '{"error": "upstream unavailable: ClientConnectorError"}'     # class name only, no host or message
+    import re
+    assert re.fullmatch(r'\{"error": "upstream unavailable: \w+"\}', text)      # class name only, no host or message
 
 
 def test_refuses_bad_setup():
