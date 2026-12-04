@@ -28,6 +28,33 @@ def parse_blocks(text):
     return [(m.group(1).strip().strip("`").strip(), m.group(2), m.group(3)) for m in BLOCK.finditer(text)]
 
 
+def _ws_match(cur, search, replace):
+    """Fallback when the exact SEARCH text is absent: compare whole lines with surrounding whitespace removed.
+    Returns (new_text or None, number_of_matches). The replacement is shifted by the indentation difference."""
+    cl, sl = cur.split("\n"), search.rstrip("\n").split("\n")
+    key = [l.strip() for l in sl]
+    j0 = next((k for k, l in enumerate(sl) if l.strip()), None)
+    if j0 is None:
+        return None, 0
+    hits = [i for i in range(len(cl) - len(sl) + 1) if [l.strip() for l in cl[i:i + len(sl)]] == key]
+    if len(hits) != 1:
+        return None, len(hits)
+    i = hits[0]
+    fi, si = cl[i + j0][:len(cl[i + j0]) - len(cl[i + j0].lstrip())], sl[j0][:len(sl[j0]) - len(sl[j0].lstrip())]
+    rl = replace.rstrip("\n").split("\n") if replace.strip("\n") else []
+    if fi.startswith(si):
+        add = fi[len(si):]
+        rl = [add + l if l.strip() else l for l in rl]
+    elif si.startswith(fi):
+        cut = si[len(fi):]
+        if any(l.strip() and not l.startswith(cut) for l in rl):
+            return None, 0
+        rl = [l[len(cut):] if l.strip() else l for l in rl]
+    else:
+        return None, 0          # tabs against spaces: no guess
+    return "\n".join(cl[:i] + rl + cl[i + len(sl):]), 1
+
+
 def apply_blocks(wt, blocks):
     """All or nothing. Returns (status, detail). Files are written only when every block is valid."""
     if not blocks:
@@ -44,7 +71,12 @@ def apply_blocks(wt, blocks):
             cur = open(full, encoding="utf-8").read()
         n = cur.count(search)
         if n == 0:
-            return "NO_MATCH", f"{path}: SEARCH text not found: {search[:120]!r}"
+            fixed, n = _ws_match(cur, search, replace)
+            if fixed is None and n == 0:
+                return "NO_MATCH", f"{path}: SEARCH text not found: {search[:120]!r}"
+            if fixed is not None:
+                texts[path] = fixed
+                continue
         if n > 1:
             return "AMBIGUOUS_MATCH", f"{path}: SEARCH text occurs {n} times: {search[:120]!r}"
         texts[path] = cur.replace(search, replace, 1)
