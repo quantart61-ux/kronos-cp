@@ -97,6 +97,7 @@ MUTATIONS=(
   'experiments/t10/rslice.py|s/if ext in (".c", ".cc", ".cpp", ".h", ".hpp") and stem in words:/if False:/'
   'experiments/t10/paired_stats.py|s/    k = min(b, c)/    k = max(b, c)/'
   'experiments/t10/run_task.py|s/        if HERE not in sys.path:        # `python -I` does not add the script.s directory/        if False:/'
+  'experiments/t10/fixblocks.py|s/get_grouped_opcodes(3)/get_grouped_opcodes(0)/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
