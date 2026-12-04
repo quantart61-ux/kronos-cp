@@ -240,3 +240,12 @@ Slice arm (prompt 18651 bytes, context 18364): 3 turns, all `NO_BLOCKS`. Each re
 the other five, the byte-cut slice lost what the model needed and the model said so by name.
 Not shown: that a lookup channel (plan phase 0 item 5) would fix it (not built, not tried); one task, one model; the full-arm agents used 2 tool calls instead of 1 (what the second call read is not known, so a
 second read of repository files cannot be excluded for that arm; the slice agents used 1). With bff52e9 the T10 count is: full 6/6, slice 5/6.
+
+## L30. T10 "lookup" arm added; one mutant was killed only by a random property test (2026-12-04)
+Plan phase 0 item 5, measured form: a third arm `lookup` = the slice prompt plus a note that the model may reply with lines `NEED: <path>` (max 3, only existing files under `governance/`, `runtime_shield/`, `harness/`, each cut at
+40000 characters); `manual.py apply` answers with those files and the NEED reply uses one of the 3 turns. Code: `parse_needs`, `read_needed`, `NEED_NOTE` in `experiments/t10/run_task.py`. Tests first: `tests/test_t10_need.py`
+(5, all red before) and two checks in `test_manual.sh`; the `slice` prompt of ac860e5 is byte-identical to the one used on 2026-12-03 (`cmp`). Two new mutations. No model run of this arm is reported here.
+Side finding while running `scripts/check.sh`: the breaker mutation "any fault in the recovery window trips again" SURVIVED twice in full mutate runs and in one plain pytest run (103 passed), yet it was killed in all of 12 runs of the breaker test file alone and in 5 of 5
+later full runs. Only the Hypothesis property test `test_p5_t5_breaker_properties` catches it, and it does not always find the counterexample. Fix, test first: `test_every_fault_during_recovery_trips_again` (deterministic, all fault kinds):
+green on the original code, red in 5 of 5 runs under the mutant. After it: `scripts/check.sh` exit 0, 59 of 59 mutations killed, 0 INVALID or SURVIVED, tree clean.
+Not measured: how many other mutations depend on a single random property test; I have not looked.
