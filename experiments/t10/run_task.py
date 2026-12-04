@@ -154,6 +154,16 @@ def extract_diff(text):
     return (m.group(1) if m else text).strip("\n") + "\n"
 
 
+def overlay_tests(t1, c, wt):
+    """Copy every file the fix commit added or changed under tests/ (fixtures too) into the worktree, as bytes."""
+    names = subprocess.run(["git", "-C", t1, "diff-tree", "--no-commit-id", "--name-only", "--diff-filter=AM", "-r", c, "--", "tests/"],
+                           capture_output=True, text=True).stdout.split()
+    for t in names:
+        dest = os.path.join(wt, t)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{t}"], capture_output=True).stdout)
+
+
 REPAIR = ("Your edits were reverted: the files are the ORIGINAL ones again. Reply with edit blocks against the ORIGINAL files "
           "that contain ALL edits needed: repeat every edit of your earlier reply that was correct and add what is missing.")
 
@@ -169,9 +179,7 @@ def main(t1, c, arm, model):
     try:
         tests = subprocess.run(["git", "-C", t1, "diff-tree", "--no-commit-id", "--name-only", "-r", c, "--", "tests/*.py"],
                                capture_output=True, text=True).stdout.split()
-        for t in tests:
-            open(os.path.join(wt, t), "w").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{t}"],
-                                                               capture_output=True, text=True).stdout)
+        overlay_tests(t1, c, wt)
         os.symlink(os.path.join(t1, ".venv"), os.path.join(wt, ".venv"))
         slice_ = subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_slice.py"), t1, c],
                                 capture_output=True, text=True).stdout
