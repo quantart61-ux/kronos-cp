@@ -206,3 +206,13 @@ Plan phase 0 item 2 proposed hex >= 32 chars: H > 3.5 and base64/alnum >= 24 cha
 hex32 98.35% (current) vs 80.88% (plan); hex40 99.84% vs 95.05%; alnum24 99.73% vs 39.63%; alnum40 100.00% vs 99.96%. The plan's 4.3 for 24-char alnum would miss about 60% of random keys
 (mean entropy of that class is 4.24). Decision: no change to thresholds. Not measured: false positives on real repositories, real key formats with fixed prefixes, the plan's lockfile/bcrypt/commit-SHA
 exemptions (not implemented; they matter only if a keyword-less scan is added).
+
+## L26. Owner's WSL host, measured by the owner and pasted (2026-12-04 about 10:30 UTC+7)
+Source: output the owner pasted from his Ubuntu terminal (host `DESKTOP-T7J760V`); I did not run these commands. Values:
+`uname -r` = 6.18.58.1-microsoft-standard-WSL2; `bwrap --version` = bubblewrap 0.9.0; `bwrap --help | grep -c -- --overlay-src` = 0 (this help has no `--overlay-src`);
+PID 1 = systemd; `/sys/fs/cgroup/cgroup.controllers` = cpuset cpu io memory hugetlb pids rdma; the user service `user@<uid>.service/cgroup.controllers` = cpu memory pids;
+`ulimit -u` = 71912; RAM 17 GiB, swap 4 GiB (second run: free/available about 16 GiB).
+Reading against the plan: kernel is above 6.6, not 5.15, so the plan's `--tmp-overlay` branch would apply; bwrap 0.9.0 lacks overlay options (the plan wants a newer build, not yet done);
+systemd is PID 1 and the delegated controllers are exactly cpu, memory, pids.
+Not measured: whether `--tmp-overlay` works on this kernel after a newer bwrap is built; fork-bomb and memory-leak behaviour under `systemd-run --user --scope`; whether `.git` can be renamed inside a sandbox.
+Not determined: the third command (OmniRoute SSE, H2) printed nothing at all; `curl -s` hides errors, so it is unknown whether OmniRoute was down, refused the request, or sent an empty body.
