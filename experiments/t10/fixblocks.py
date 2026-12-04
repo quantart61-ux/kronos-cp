@@ -15,15 +15,15 @@ def real_blocks(t1, c):
     out = []
     for f in _git(t1, "diff-tree", "--no-commit-id", "--name-only", "-r", c, "--", "runtime_shield", "governance", "harness").split():
         old, new = _git(t1, "show", f"{c}^:{f}").splitlines(), _git(t1, "show", f"{c}:{f}").splitlines()
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new).get_opcodes():
-            if tag == "equal":
-                continue
-            ctx = 3
+        # one block per group of nearby changes (3 lines of context each side), so blocks never overlap
+        for g in difflib.SequenceMatcher(None, old, new).get_grouped_opcodes(3):
+            i1, i2, j1, j2 = g[0][1], g[-1][2], g[0][3], g[-1][4]
+            extra = 0
             while True:     # grow the context until the SEARCH text is unique in the old file
-                s, e = max(0, i1 - ctx), min(len(old), i2 + ctx)
+                s, e = max(0, i1 - extra), min(len(old), i2 + extra)
                 search = "\n".join(old[s:e])
-                if "\n".join(old).count(search) == 1 or ctx > 40:
+                if "\n".join(old).count(search) == 1 or extra > 40:
                     break
-                ctx += 3
+                extra += 3
             out.append(block(f, search, "\n".join(old[s:i1] + new[j1:j2] + old[i2:e])))
     return "".join(out)

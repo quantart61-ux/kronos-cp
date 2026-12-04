@@ -1,6 +1,6 @@
 #!/usr/bin/env python3 -I
 """T10 runner for ONE task and ONE arm. Records every parameter while it runs (JSON line on stdout).
-usage: run_task.py TIER1_DIR COMMIT ARM(slice|full|lookup) MODEL
+usage: run_task.py TIER1_DIR COMMIT ARM(slice|full|lookup|rslice|rlookup) MODEL
 env:   KRONOS_BASE (default http://127.0.0.1:20128/v1), OMNIROUTE_API_KEY
 Judge: the tests the fix commit added (red on the parent) + the whole tests/unit suite (regression).
 Edit format: SEARCH/REPLACE blocks (exact text, no line numbers; attempt 2 of the unified-diff format applied 0 of 5, see LESSONS L13).
@@ -229,15 +229,28 @@ def suite_cmd(judge):
     raise ValueError(f"unknown KRONOS_JUDGE {judge!r} (unit or check)")
 
 
+def slice_for(arm, t1, c, wt, tests):
+    """Oracle arms read the fix commit (build_slice.py, L42); r-arms use only the parent and the failing output (L43)."""
+    if arm in ("rslice", "rlookup"):
+        if HERE not in sys.path:        # `python -I` does not add the script's directory
+            sys.path.insert(0, HERE)
+        import rslice
+        real = [t for t in tests if "/fixtures/" not in t]
+        sh(["./build.sh"], wt)
+        rc, out = sh([".venv/bin/python", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *real], wt)
+        return rslice.make_slice(wt, real, out)
+    return subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_slice.py"), t1, c], capture_output=True, text=True).stdout
+
+
 def initial_messages(arm, slice_, wt):
     """slice and lookup see the slice; full sees the slice plus the whole code; only lookup is told about NEED."""
-    ctx = slice_ if arm in ("slice", "lookup") else slice_ + "\n\n# FULL CONTEXT\n" + full_context(wt)
-    return [{"role": "system", "content": SYS + (NEED_NOTE if arm == "lookup" else "")}, {"role": "user", "content": ctx}]
+    ctx = slice_ if arm in ("slice", "lookup", "rslice", "rlookup") else slice_ + "\n\n# FULL CONTEXT\n" + full_context(wt)
+    return [{"role": "system", "content": SYS + (NEED_NOTE if arm in ("lookup", "rlookup") else "")}, {"role": "user", "content": ctx}]
 
 
 def need_feedback(wt, arm, status, reply):
     """Lookup arm: a reply without edit blocks but with NEED lines gets the whole files (counts as a turn)."""
-    needs = parse_needs(reply) if arm == "lookup" and status == "NO_BLOCKS" else []
+    needs = parse_needs(reply) if arm in ("lookup", "rlookup") and status == "NO_BLOCKS" else []
     if not needs:
         return [], None
     return needs, "Files you asked for:\n\n" + read_needed(wt, needs) + "\n\nNow reply with edit blocks."
@@ -252,8 +265,7 @@ def main(t1, c, arm, model):
                                capture_output=True, text=True).stdout.split()
         overlay_tests(t1, c, wt)
         os.symlink(os.path.join(t1, ".venv"), os.path.join(wt, ".venv"))
-        slice_ = subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_slice.py"), t1, c],
-                                capture_output=True, text=True).stdout
+        slice_ = slice_for(arm, t1, c, wt, tests)
         msgs = initial_messages(arm, slice_, wt)
         rec["context_bytes"] = len(msgs[1]["content"].encode())
         passed = False

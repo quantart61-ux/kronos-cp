@@ -76,9 +76,9 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/--diff-filter=AM", "-r", c, "--", "tests\/"\]/--diff-filter=AM", "-r", c, "--", "tests\/*.py"]/'
   'experiments/t10/run_task.py|s/must be the bare file path/must be a path/'
   'experiments/t10/validate_task.sh|s/run_task.overlay_tests(\*sys.argv\[2:\])/[open(sys.argv[4]+"\/"+t,"wb") for t in []]/'
-  'experiments/t10/run_task.py|s/    ctx = slice_ if arm in ("slice", "lookup") else/    ctx = slice_ if arm in ("slice",) else/'
-  'experiments/t10/run_task.py|s/SYS + (NEED_NOTE if arm == "lookup" else "")/SYS + NEED_NOTE/'
-  'experiments/t10/run_task.py|s/    needs = parse_needs(reply) if arm == "lookup" and status == "NO_BLOCKS" else \[\]/    needs = parse_needs(reply) if arm == "lookup" else []/'
+  'experiments/t10/run_task.py|s/    ctx = slice_ if arm in ("slice", "lookup", "rslice", "rlookup") else/    ctx = slice_ if arm in ("slice", "rslice", "rlookup") else/'
+  'experiments/t10/run_task.py|s/SYS + (NEED_NOTE if arm in ("lookup", "rlookup") else "")/SYS + NEED_NOTE/'
+  'experiments/t10/run_task.py|s/    needs = parse_needs(reply) if arm in ("lookup", "rlookup") and status == "NO_BLOCKS" else \[\]/    needs = parse_needs(reply) if arm in ("lookup", "rlookup") else []/'
   'experiments/t10/run_task.py|s/        return \["\.\/check\.sh"\]/        return [".venv\/bin\/python", "-m", "pytest", "-q", "tests\/unit"]/'
   'experiments/t10/run_both.sh|s/ARMS="\${KRONOS_ARMS:-slice full}"/ARMS="slice full"/'
   'experiments/t10/run_all.sh|s/for c in \${KRONOS_TASKS:-/for c in ${UNSET_X:-/'
@@ -90,6 +90,14 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/    if j.get("is_error"):/    if False:/'
   'experiments/t10/validate_task.sh|s/^run solvable "\$C^" code; s=\$?/run solvable "$C^"; s=$?/'
   'experiments/t10/validate_task.sh|s/\[ "\$f" -eq 0 \] \&\& \[ "\$s" -eq 0 \]/[ "$f" -eq 0 ]/'
+  'experiments/t10/run_task.py|s/    if arm in ("rslice", "rlookup"):/    if arm in ("rlookup",):/'
+  'experiments/t10/run_task.py|s/        real = \[t for t in tests if "\/fixtures\/" not in t\]/        real = tests/'
+  'experiments/t10/run_task.py|s/parse_needs(reply) if arm in ("lookup", "rlookup") and/parse_needs(reply) if arm in ("lookup",) and/'
+  'experiments/t10/rslice.py|s/        return 0 if lines_hit \& set(range(a, b + 1)) else/        return 9 if lines_hit \& set(range(a, b + 1)) else/'
+  'experiments/t10/rslice.py|s/if ext in (".c", ".cc", ".cpp", ".h", ".hpp") and stem in words:/if False:/'
+  'experiments/t10/paired_stats.py|s/    k = min(b, c)/    k = max(b, c)/'
+  'experiments/t10/run_task.py|s/        if HERE not in sys.path:        # `python -I` does not add the script.s directory/        if False:/'
+  'experiments/t10/fixblocks.py|s/i1, i2, j1, j2 = g\[0\]\[1\], g\[-1\]\[2\], g\[0\]\[3\], g\[-1\]\[4\]/i1, i2, j1, j2 = g[-1][1], g[-1][2], g[-1][3], g[-1][4]/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
