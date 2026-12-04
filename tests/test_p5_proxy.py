@@ -104,7 +104,7 @@ def test_p5_t3_audit_path_unwritable_fails_closed(tmp_path, upstream):
     assert upstream.bodies == [] and health["breaker_state"] == TRIPPED
 
 
-# P5-T6: soft warning at 80% -> DEGRADED; hard cap -> 429/502 and TRIPPED; 5-minute window -> 429/507.
+# P5-T6: soft warning at 80% -> DEGRADED; hard cap -> 403/502 and TRIPPED; 5-minute window -> 403/507 (403: SDKs do not retry it, L19/plan).
 def test_p5_t6_budget_with_reported_usage(tmp_path):
     up = Upstream()
     up.sse_with_usage(prompt=3000, completion=1000)
@@ -122,7 +122,7 @@ def test_p5_t6_budget_with_reported_usage(tmp_path):
     assert states[:3] == [NORMAL, DEGRADED, DEGRADED]      # 4000 then 8000 of 10000: 80% reached
     # The cap is checked BEFORE a request, and the answer's size is unknown then: request 3 starts
     # at 8000 and overshoots to 12000. Request 4 is refused and the breaker trips.
-    assert codes[3] == (429, "502") and states[3] == TRIPPED
+    assert codes[3] == (403, "502") and states[3] == TRIPPED
     assert total == 12000
 
 
@@ -137,7 +137,7 @@ def test_p5_t6_hidden_usage_is_never_counted_as_zero(tmp_path):
     codes, state, total = run(go())
     per_request = len(body) + sum(len(c) for c in up.chunks)
     assert total == per_request * codes.count((200, None)) > 0
-    assert (429, "507") in codes                # the 5-minute cap stops the loop
+    assert (403, "507") in codes                # the 5-minute cap stops the loop
     assert state == DEGRADED
 
 
@@ -246,7 +246,7 @@ def test_p5_t6_window_expires_on_the_real_clock(tmp_path, upstream):
             await asyncio.sleep(2.3)
             return first, await _post(s, url, body)
     first, later = run(go())
-    assert [(st, h.get("X-Kronos-Code")) for st, _, h in first] == [(200, None), (200, None), (429, "507")]
+    assert [(st, h.get("X-Kronos-Code")) for st, _, h in first] == [(200, None), (200, None), (403, "507")]
     assert later[0] == 200      # the old tokens left the window
 
 
@@ -289,4 +289,4 @@ def test_restart_rebuilds_session_budget_from_the_log(tmp_path, upstream):
             return before, status, headers.get("X-Kronos-Code")
     before, status, code = run(second())
     assert before == spent
-    assert (status, code) == (429, "502")
+    assert (status, code) == (403, "502")
