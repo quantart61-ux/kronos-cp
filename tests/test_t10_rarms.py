@@ -46,3 +46,10 @@ def test_rslice_import_works_under_python_isolated_mode(tmp_path):
             f"print(len(m.slice_for('rslice', '/n', 'c', {str(tmp_path)!r}, ['tests/test_a.py'])))\n")
     p = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(tmp_path))
     assert p.returncode == 0, p.stderr[-800:]
+
+
+def test_rlookup_gets_the_files_it_asks_for(tmp_path):
+    (tmp_path / "governance").mkdir()
+    (tmp_path / "governance" / "m.py").write_text("RLOOKUP_CONTENT = 1\n")
+    needs, fb = rt.need_feedback(str(tmp_path), "rlookup", "NO_BLOCKS", "NEED: governance/m.py\n")
+    assert needs == ["governance/m.py"] and "RLOOKUP_CONTENT = 1" in fb
