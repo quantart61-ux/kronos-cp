@@ -90,6 +90,13 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/    if j.get("is_error"):/    if False:/'
   'experiments/t10/validate_task.sh|s/^run solvable "\$C^" code; s=\$?/run solvable "$C^"; s=$?/'
   'experiments/t10/validate_task.sh|s/\[ "\$f" -eq 0 \] \&\& \[ "\$s" -eq 0 \]/[ "$f" -eq 0 ]/'
+  'experiments/t10/run_task.py|s/    if arm in ("rslice", "rlookup"):/    if arm in ("rlookup",):/'
+  'experiments/t10/run_task.py|s/        real = \[t for t in tests if "\/fixtures\/" not in t\]/        real = tests/'
+  'experiments/t10/run_task.py|s/parse_needs(reply) if arm in ("lookup", "rlookup") and/parse_needs(reply) if arm in ("lookup",) and/'
+  'experiments/t10/rslice.py|s/        return 0 if lines_hit \& set(range(a, b + 1)) else/        return 9 if lines_hit \& set(range(a, b + 1)) else/'
+  'experiments/t10/rslice.py|s/if ext in (".c", ".cc", ".cpp", ".h", ".hpp") and stem in words:/if False:/'
+  'experiments/t10/paired_stats.py|s/    k = min(b, c)/    k = max(b, c)/'
+  'experiments/t10/run_task.py|s/        if HERE not in sys.path:        # `python -I` does not add the script.s directory/        if False:/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
