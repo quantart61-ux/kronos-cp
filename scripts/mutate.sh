@@ -70,6 +70,8 @@ MUTATIONS=(
   'kronos/forwarder.py|s/data=await request.read(),/data=(await request.read()) + b" ",/'
   'kronos/forwarder.py|s/{type(exc).__name__}"}, status=502)/{exc}"}, status=502)/'
   'kronos/forwarder.py|s/        if not key:/        if False:/'
+  'experiments/t10/run_task.py|s/that contain ALL edits needed/that contain the edits needed/'
+  'experiments/t10/run_task.py|s/    return feedback + "\\n" + REPAIR/    return feedback/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)

@@ -75,7 +75,7 @@ def apply(work, replyfile):
         verdict = "FAIL"
     else:
         verdict = "CONTINUE"
-        st["conversation"] += [reply, fb + "\nReply with new edit blocks against the ORIGINAL files."]
+        st["conversation"] += [reply, rt.repair_message(fb)]
         parts = [st["conversation"][0]]
         for i in range(1, len(st["conversation"]), 2):
             parts.append("\n\n===== YOUR EARLIER REPLY =====\n" + st["conversation"][i] + "\n\n===== FEEDBACK =====\n" + st["conversation"][i + 1])
