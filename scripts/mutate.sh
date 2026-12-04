@@ -65,6 +65,11 @@ MUTATIONS=(
   'kronos/usage.py|s/extra = self.cache_creation + self.cache_read if self._anthropic else 0/extra = 0/'
   'kronos/usage.py|s/if "input_tokens" in u and "prompt_tokens" not in u:/if "input_tokens" in u or "cache_creation_input_tokens" in u:/'
   'kronos/usage.py|s/("cache_read_input_tokens", "cache_read")/("cache_read_input_tokens", "cache_zzz")/'
+  'kronos/forwarder.py|s/        headers\["Authorization"\] = f"Bearer {self._key}"/        headers["Authorization"] = request.headers.get("Authorization", "")/'
+  'kronos/forwarder.py|s/allow_redirects=False) as up:/allow_redirects=True) as up:/'
+  'kronos/forwarder.py|s/data=await request.read(),/data=(await request.read()) + b" ",/'
+  'kronos/forwarder.py|s/{type(exc).__name__}"}, status=502)/{exc}"}, status=502)/'
+  'kronos/forwarder.py|s/        if not key:/        if False:/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
