@@ -19,8 +19,7 @@ def _repo(tmp_path, code_fix: bool):
     (r / "tests").mkdir()
     (r / "build.sh").write_text("#!/bin/sh\nexit 0\n"); (r / "build.sh").chmod(0o755)
     (r / "governance" / "v.py").write_text("V = 1\n")
-    (r / ".venv" / "bin").mkdir(parents=True)
-    os.symlink(sys.executable, r / ".venv" / "bin" / "python")
+    os.symlink(sys.prefix, r / ".venv")     # the running venv itself (pyvenv.cfg included), so its pytest is found
     (r / ".gitignore").write_text(".venv\n")
     (r / "tests" / "keep.txt").write_text("so tests/ exists on the parent\n")
     _git(r, "init", "-q"); _git(r, "add", "-A"); _git(r, "commit", "-q", "-m", "parent")
