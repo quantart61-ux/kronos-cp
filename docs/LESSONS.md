@@ -199,3 +199,10 @@ the argument that a client back-off is right and retries are rejected cheaply. T
 Still 503 for `TRIPPED` and audit-write failure. Evidence: 4 assertions in `tests/test_p5_proxy.py` changed first and were red (2 + 2 failures), then one line of code, 92 passed;
 `scripts/mutate.sh` got a mutation that puts 429 back (55/55 killed); `scripts/check.sh` exit 0. Not measured: how Claude Code CLI reacts to 403 (the plan's "up to 10 retries"
 is still unverified), and the effect on a real client session.
+
+## L25. The plan's DLP thresholds (hex > 3.5, alnum > 4.3) lose recall; the code keeps its measured ones (2026-12-04)
+Plan phase 0 item 2 proposed hex >= 32 chars: H > 3.5 and base64/alnum >= 24 chars: H > 4.3. `kronos/dlp.py` already has tiers (hex >= 32: 3.3; alnum with digit and letter: 3.8; keyword context;
+`\u` decoding; DB host allow-list). `experiments/dlp/threshold_recall.py` (seed 12345, 10000 uniformly random samples per class) printed:
+hex32 98.35% (current) vs 80.88% (plan); hex40 99.84% vs 95.05%; alnum24 99.73% vs 39.63%; alnum40 100.00% vs 99.96%. The plan's 4.3 for 24-char alnum would miss about 60% of random keys
+(mean entropy of that class is 4.24). Decision: no change to thresholds. Not measured: false positives on real repositories, real key formats with fixed prefixes, the plan's lockfile/bcrypt/commit-SHA
+exemptions (not implemented; they matter only if a keyword-less scan is added).
