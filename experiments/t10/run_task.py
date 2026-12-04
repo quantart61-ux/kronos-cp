@@ -87,7 +87,8 @@ def apply_blocks(wt, blocks):
             return "REJECTED_PATH", f"{path}: only governance/, runtime_shield/ or harness/ may be edited"
         full = os.path.join(wt, path)
         if not os.path.isfile(full):
-            return "NO_MATCH", f"{path}: no such file"
+            return "NO_MATCH", (f"no such file {path!r}: the line before <<<<<<< SEARCH must be the bare file path "
+                                f"(no colon, no backticks), e.g. governance/audit.py")
         cur = texts.get(path)
         if cur is None:
             cur = open(full, encoding="utf-8").read()
