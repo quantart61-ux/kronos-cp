@@ -257,3 +257,11 @@ On this one task: slice FAIL (3 turns, 18364 bytes of context, L29), full PASS a
 What this supports: the model named the missing files by itself and a whole-file request closed the gap that the byte cut left. What it does not support: any claim about other tasks or other models (one task, one model, one sample); that
 the lookup arm is cheaper in tokens (not measured); that `NEED` is safe against a hostile model (only the path filter and the size cap are tested). The sub-agent of this arm used 1 tool call per turn.
 The plan's separate item (ripgrep and stack traces) is not built.
+
+## L32. Audit pass of 2026-12-04 (all values from commands run in this pass)
+Main at `32f6192`: `scripts/check.sh` exit 0, 104 tests passed, 59 of 59 mutations killed, 0 INVALID or SURVIVED, tree clean afterwards; CI of that head was still running when read (earlier heads: success).
+Closes a caveat of L23 and L29: the sub-agents that used 2 tool calls (full 2e4e91b, reserve full bff52e9 turns 1 and 2) made a second `Read` of the SAME prompt file with an `offset` (the file was longer than one read); the tool-call lists of those agents
+and of full 555a199 and lookup bff52e9 show no other file. The rule "read one file only" was still an instruction, not an enforcement (CLAUDE.md principle 0).
+DLP on real files: 219 text files scanned in `paranoid-audit-infra` and `kronos-cp` (excluding `.git`, `.venv`, `build`, caches): 3 had findings, all of them planted fake secrets in `tests/test_dlp_usage.py`, one in `tests/test_p5_proxy.py`, and test names in
+`.pytest_cache`; no finding in any source file. This is the first false-positive measurement on real files; it covers two small repositories and no real key formats.
+Coverage facts: mutations exist for every `kronos/*.py` except `__main__.py` and `tier1.py`. Not tested: `read_needed` with a symlink inside `governance/` that points outside (`os.path.isfile` follows links); `validate_task.sh` blind spot for non-`.py` test files (L22).
