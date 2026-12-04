@@ -249,3 +249,11 @@ Side finding while running `scripts/check.sh`: the breaker mutation "any fault i
 later full runs. Only the Hypothesis property test `test_p5_t5_breaker_properties` catches it, and it does not always find the counterexample. Fix, test first: `test_every_fault_during_recovery_trips_again` (deterministic, all fault kinds):
 green on the original code, red in 5 of 5 runs under the mutant. After it: `scripts/check.sh` exit 0, 59 of 59 mutations killed, 0 INVALID or SURVIVED, tree clean.
 Not measured: how many other mutations depend on a single random property test; I have not looked.
+
+## L31. bff52e9 with the lookup arm: PASS at turn 2 (started 2026-12-04T05:01:52Z)
+Same protocol as L23/L29 (Haiku, one sub-agent per turn that reads one prompt file, replies applied unchanged, 3 turns max). Turn 1 prompt 18869 bytes (slice + the NEED note); the reply was exactly
+`NEED: governance/risk_cli.py` and `NEED: governance/audit.py`; the harness returned both files whole (turn 2 prompt 48534 bytes). Turn 2 reply applied: build 0, task tests 0, `tests/unit` 0: PASS.
+On this one task: slice FAIL (3 turns, 18364 bytes of context, L29), full PASS at turn 2 (71352-byte prompt), lookup PASS at turn 2 (48534-byte prompt at its last turn). Bytes only; tokens were not counted.
+What this supports: the model named the missing files by itself and a whole-file request closed the gap that the byte cut left. What it does not support: any claim about other tasks or other models (one task, one model, one sample); that
+the lookup arm is cheaper in tokens (not measured); that `NEED` is safe against a hostile model (only the path filter and the size cap are tested). The sub-agent of this arm used 1 tool call per turn.
+The plan's separate item (ripgrep and stack traces) is not built.
