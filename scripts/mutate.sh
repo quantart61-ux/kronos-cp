@@ -10,6 +10,8 @@ MUTATIONS=(
   'kronos/proxy.py|s/            if findings:/            if False:/'
   'kronos/proxy.py|s/            if to == TRIPPED:/            if False:/'
   'kronos/proxy.py|s/        if not ok:      # P5-T8.*/        if False:/'
+  'experiments/t10/run_task.py|s/    if len(hits) != 1:/    if len(hits) < 1:/'
+  'experiments/t10/run_task.py|s/        add = fi\[len(si):\]/        add = ""/'
   'kronos/proxy.py|s/return _err(403, code, self.snap.state)/return _err(429, code, self.snap.state)/'
   'kronos/proxy.py|s/u.hostname not in LOOPBACK/False/'
   'kronos/proxy.py|s/if 300 <= up.status < 400:/if False:/'
@@ -62,10 +64,12 @@ MUTATIONS=(
   'kronos/usage.py|s/if "input_tokens" in u and "prompt_tokens" not in u:/if "input_tokens" in u or "cache_creation_input_tokens" in u:/'
   'kronos/usage.py|s/("cache_read_input_tokens", "cache_read")/("cache_read_input_tokens", "cache_zzz")/'
 )
-if ! git diff --quiet -- kronos; then
-  echo "REFUSE: kronos/ differs from git (leftover mutant?). Inspect: git diff -- kronos"; exit 2
+FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
+mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
+if ! git diff --quiet -- "${FILES[@]}"; then
+  echo "REFUSE: a mutated file differs from git (leftover mutant?). Inspect: git diff -- ${FILES[*]}"; exit 2
 fi
-restore() { git checkout -q -- kronos; }
+restore() { git checkout -q -- "${FILES[@]}"; }
 trap restore EXIT
 export PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX="$(mktemp -d)"
 fail=0
