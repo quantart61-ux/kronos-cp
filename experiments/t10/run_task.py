@@ -197,6 +197,21 @@ def overlay_tests(t1, c, wt):
         open(dest, "wb").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{t}"], capture_output=True).stdout)
 
 
+def overlay_code(t1, c, wt):
+    """Apply the fix commit's changes under the editable code dirs ONLY (what a perfect model could do)."""
+    out = subprocess.run(["git", "-C", t1, "diff-tree", "--no-commit-id", "--name-status", "-r", c, "--", "governance", "runtime_shield", "harness"],
+                         capture_output=True, text=True).stdout.splitlines()
+    for line in out:
+        st, path = line.split("\t")[0], line.split("\t")[-1]
+        dest = os.path.join(wt, path)
+        if st.startswith("D"):
+            if os.path.exists(dest):
+                os.remove(dest)
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(subprocess.run(["git", "-C", t1, "show", f"{c}:{path}"], capture_output=True).stdout)
+
+
 REPAIR = ("Your edits were reverted: the files are the ORIGINAL ones again. Reply with edit blocks against the ORIGINAL files "
           "that contain ALL edits needed: repeat every edit of your earlier reply that was correct and add what is missing.")
 

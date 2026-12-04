@@ -88,6 +88,8 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/"--model", model, "--tools", "", "--system-prompt-file"/"--model", model, "--system-prompt-file"/'
   'experiments/t10/run_task.py|s/capture_output=True, text=True, cwd=empty, timeout=600)/capture_output=True, text=True, timeout=600)/'
   'experiments/t10/run_task.py|s/    if j.get("is_error"):/    if False:/'
+  'experiments/t10/validate_task.sh|s/^run solvable "\$C^" code; s=\$?/run solvable "$C^"; s=$?/'
+  'experiments/t10/validate_task.sh|s/\[ "\$f" -eq 0 \] \&\& \[ "\$s" -eq 0 \]/[ "$f" -eq 0 ]/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
