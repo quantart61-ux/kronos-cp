@@ -74,6 +74,7 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/    return feedback + "\\n" + REPAIR/    return feedback/'
   'experiments/t10/run_task.py|s/--diff-filter=AM", "-r", c, "--", "tests\/"\]/--diff-filter=M", "-r", c, "--", "tests\/"]/'
   'experiments/t10/run_task.py|s/--diff-filter=AM", "-r", c, "--", "tests\/"\]/--diff-filter=AM", "-r", c, "--", "tests\/*.py"]/'
+  'experiments/t10/run_task.py|s/must be the bare file path/must be a path/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
