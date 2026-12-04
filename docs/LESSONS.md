@@ -224,3 +224,11 @@ Evidence: `tests/test_t10_apply_ws.py`, 6 tests, 4 red before the code and 6 gre
 Not measured: how often a model's SEARCH text differs only by whitespace (in the 10 T10 runs of 2026-12-03 every reply that applied matched exactly, so this fallback was not needed there;
 this is from the run notes, not a new count). NOT done from item 4: Hashline (line-hash anchored edits). I have no specification of its format in this repo and no measurement of its benefit
 (the "+8%" figure in the reports is JS-only, see L-notes above); I will not invent a format. Also not done: dropping the JSON wrapper elsewhere, and model-family routing.
+
+## L28. Correction of L27: a leftover mutant was committed and one mutation was a false kill (2026-12-04)
+CI on PR 27 failed (`test_fallback_refuses_when_two_places_match`, 97 passed 1 failed). Cause, found in the CI log and then in `git diff`: `scripts/mutate.sh` restored and guarded only `kronos/`; the new mutation on
+`experiments/t10/run_task.py` was never restored, and my `git add -A` committed the mutant (`len(hits) < 1`). The L27 claim "57/57 killed" was therefore wrong: the second new mutation was a no-op
+(`[len(si):]` is a bracket expression in sed) and was reported "killed" only because the leftover first mutant made the tests fail. Local `check.sh` passed before the commit because it ran on the clean file.
+Fix, test first: with the old script and `run_task.py` dirtied by hand it did not refuse (exit 0, no REFUSE line: red); with the new one it prints REFUSE and exits 2 (green). The guard and `restore` now cover every
+mutated file; the bracket is escaped; the corrected source is `!= 1`. After the fix: `scripts/check.sh` exit 0, 57 mutations killed, 0 INVALID or SURVIVED, working tree clean afterwards.
+Lesson: check `git status` and `git diff` before `git add -A` when a mutation run has happened; a green summary line is not evidence (judge the exit code and the tree).
