@@ -75,6 +75,7 @@ MUTATIONS=(
   'experiments/t10/run_task.py|s/--diff-filter=AM", "-r", c, "--", "tests\/"\]/--diff-filter=M", "-r", c, "--", "tests\/"]/'
   'experiments/t10/run_task.py|s/--diff-filter=AM", "-r", c, "--", "tests\/"\]/--diff-filter=AM", "-r", c, "--", "tests\/*.py"]/'
   'experiments/t10/run_task.py|s/must be the bare file path/must be a path/'
+  'experiments/t10/validate_task.sh|s/run_task.overlay_tests(\*sys.argv\[2:\])/[open(sys.argv[4]+"\/"+t,"wb") for t in []]/'
 )
 FILES=(); for entry in "${MUTATIONS[@]}"; do FILES+=("${entry%%|*}"); done
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -u)
