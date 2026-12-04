@@ -21,6 +21,28 @@ ALLOWED = re.compile(r"^(governance|runtime_shield|harness)/")
 SYS = ("You fix a bug so that the given tests pass. Reply with one or more edit blocks and nothing else. Each block is:\n"
        "path/to/file.py\n<<<<<<< SEARCH\n(exact existing lines, enough to be unique)\n=======\n(new lines)\n>>>>>>> REPLACE\n"
        "The SEARCH text must match the file exactly. Never edit tests.")
+NEED = re.compile(r"^NEED:\s*(\S+)\s*$", re.M)
+NEED_NOTE = ("\n\nIf the excerpt lacks code you need, you may instead reply with only lines `NEED: <path>` (at most 3 files "
+             "under governance/, runtime_shield/ or harness/). I will send those files in full. That uses one of your turns.")
+
+
+def parse_needs(text):
+    return NEED.findall(text)[:3]
+
+
+def read_needed(wt, paths, cap=40000):
+    """Whole files for a NEED request, code directories only; each file is cut at cap characters."""
+    out = []
+    for p in paths:
+        full = os.path.join(wt, p)
+        if not ALLOWED.match(p) or ".." in p or not os.path.isfile(full):
+            out.append(f"===== {p} =====\nnot available (only existing files under governance/, runtime_shield/, harness/)")
+            continue
+        txt = open(full, encoding="utf-8", errors="replace").read()
+        out.append(f"===== {p} =====\n" + (txt[:cap] + "\n... truncated ..." if len(txt) > cap else txt))
+    return "\n\n".join(out)
+
+
 BLOCK = re.compile(r"^([^\n]+)\n<<<<<<< SEARCH\n(.*?)\n=======\n(.*?)\n>>>>>>> REPLACE", re.S | re.M)
 
 
