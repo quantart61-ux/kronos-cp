@@ -154,6 +154,14 @@ def extract_diff(text):
     return (m.group(1) if m else text).strip("\n") + "\n"
 
 
+REPAIR = ("Your edits were reverted: the files are the ORIGINAL ones again. Reply with edit blocks against the ORIGINAL files "
+          "that contain ALL edits needed: repeat every edit of your earlier reply that was correct and add what is missing.")
+
+
+def repair_message(feedback):
+    return feedback + "\n" + REPAIR
+
+
 def main(t1, c, arm, model):
     rec = {"task": c, "arm": arm, "model": model, "start": time.strftime("%FT%TZ", time.gmtime()), "turns": []}
     wt = os.path.join(tempfile.mkdtemp(), "wt")
@@ -197,7 +205,7 @@ def main(t1, c, arm, model):
                     fb = "Tests still fail:\n" + (b[1] if b[0] else r1[1] if r1[0] else r2[1])[-1500:]
                     sh(["git", "checkout", "-q", "--", "governance", "runtime_shield", "harness"], wt)
             rec["turns"].append(t)
-            msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": fb + "\nReply with new edit blocks against the ORIGINAL files."}]
+            msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": repair_message(fb)}]
         rec.setdefault("verdict", "PASS" if passed else "FAIL")
     except Exception as e:      # never lose a task silently: the record says the RUNNER failed, not the model
         rec["verdict"] = "RUNNER_ERROR"; rec["runner_error"] = repr(e)[:500]
