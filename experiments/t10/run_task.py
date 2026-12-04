@@ -1,6 +1,6 @@
 #!/usr/bin/env python3 -I
 """T10 runner for ONE task and ONE arm. Records every parameter while it runs (JSON line on stdout).
-usage: run_task.py TIER1_DIR COMMIT ARM(slice|full) MODEL
+usage: run_task.py TIER1_DIR COMMIT ARM(slice|full|lookup) MODEL
 env:   KRONOS_BASE (default http://127.0.0.1:20128/v1), OMNIROUTE_API_KEY
 Judge: the tests the fix commit added (red on the parent) + the whole tests/unit suite (regression).
 Edit format: SEARCH/REPLACE blocks (exact text, no line numbers; attempt 2 of the unified-diff format applied 0 of 5, see LESSONS L13).
@@ -173,6 +173,29 @@ def repair_message(feedback):
     return feedback + "\n" + REPAIR
 
 
+def suite_cmd(judge):
+    """After the fix commit's own tests pass: tests/unit (default) or the full ./check.sh of Tier 1 (KRONOS_JUDGE=check)."""
+    if judge in (None, "", "unit"):
+        return [".venv/bin/python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/unit"]
+    if judge == "check":
+        return ["./check.sh"]
+    raise ValueError(f"unknown KRONOS_JUDGE {judge!r} (unit or check)")
+
+
+def initial_messages(arm, slice_, wt):
+    """slice and lookup see the slice; full sees the slice plus the whole code; only lookup is told about NEED."""
+    ctx = slice_ if arm in ("slice", "lookup") else slice_ + "\n\n# FULL CONTEXT\n" + full_context(wt)
+    return [{"role": "system", "content": SYS + (NEED_NOTE if arm == "lookup" else "")}, {"role": "user", "content": ctx}]
+
+
+def need_feedback(wt, arm, status, reply):
+    """Lookup arm: a reply without edit blocks but with NEED lines gets the whole files (counts as a turn)."""
+    needs = parse_needs(reply) if arm == "lookup" and status == "NO_BLOCKS" else []
+    if not needs:
+        return [], None
+    return needs, "Files you asked for:\n\n" + read_needed(wt, needs) + "\n\nNow reply with edit blocks."
+
+
 def main(t1, c, arm, model):
     rec = {"task": c, "arm": arm, "model": model, "start": time.strftime("%FT%TZ", time.gmtime()), "turns": []}
     wt = os.path.join(tempfile.mkdtemp(), "wt")
@@ -184,9 +207,8 @@ def main(t1, c, arm, model):
         os.symlink(os.path.join(t1, ".venv"), os.path.join(wt, ".venv"))
         slice_ = subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_slice.py"), t1, c],
                                 capture_output=True, text=True).stdout
-        ctx = slice_ if arm == "slice" else slice_ + "\n\n# FULL CONTEXT\n" + full_context(wt)
-        rec["context_bytes"] = len(ctx.encode())
-        msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": ctx}]
+        msgs = initial_messages(arm, slice_, wt)
+        rec["context_bytes"] = len(msgs[1]["content"].encode())
         passed = False
         for turn in range(3):
             t = {"n": turn}
@@ -202,19 +224,24 @@ def main(t1, c, arm, model):
             else:
                 status, detail = apply_blocks(wt, parse_blocks(reply))
                 t["patch"], t["detail"] = status, detail[:400]
-                if status != "APPLIED":
+                needs, nfb = need_feedback(wt, arm, status, reply or "")
+                if needs:
+                    t["patch"], t["needs"] = "NEED", needs
+                    fb = nfb
+                elif status != "APPLIED":
                     fb = f"Rejected ({status}): {detail}. Copy the SEARCH text exactly from the file."
                 else:
                     b = sh(["./build.sh"], wt)
                     r1 = sh([".venv/bin/python", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests], wt)
-                    r2 = sh([".venv/bin/python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/unit"], wt) if r1[0] == 0 else (None, "")
+                    r2 = sh(suite_cmd(os.environ.get("KRONOS_JUDGE")), wt) if r1[0] == 0 else (None, "")
                     t["build_rc"], t["task_rc"], t["suite_rc"] = b[0], r1[0], r2[0]
                     if b[0] == 0 and r1[0] == 0 and r2[0] == 0:
                         passed = True; rec["turns"].append(t); break
                     fb = "Tests still fail:\n" + (b[1] if b[0] else r1[1] if r1[0] else r2[1])[-1500:]
                     sh(["git", "checkout", "-q", "--", "governance", "runtime_shield", "harness"], wt)
             rec["turns"].append(t)
-            msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": repair_message(fb)}]
+            msgs += [{"role": "assistant", "content": reply},
+                     {"role": "user", "content": fb if t["patch"] == "NEED" else repair_message(fb)}]
         rec.setdefault("verdict", "PASS" if passed else "FAIL")
     except Exception as e:      # never lose a task silently: the record says the RUNNER failed, not the model
         rec["verdict"] = "RUNNER_ERROR"; rec["runner_error"] = repr(e)[:500]
@@ -222,6 +249,7 @@ def main(t1, c, arm, model):
         sh(["git", "-C", t1, "worktree", "remove", "--force", wt], t1)
         rec["end"] = time.strftime("%FT%TZ", time.gmtime())
         rec["command"] = " ".join(sys.argv)
+        rec["judge"] = os.environ.get("KRONOS_JUDGE") or "unit"
         rec["extra"] = os.environ.get("KRONOS_EXTRA", ""); rec["max_tokens"] = os.environ.get("KRONOS_MAX_TOKENS", "4000")
     print(json.dumps(rec))
 

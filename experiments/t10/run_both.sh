@@ -23,10 +23,12 @@ case "$code" in 401|403|000) echo "STOP: chat endpoint answered HTTP $code for t
 OUT="$OUT/run_$TS"; mkdir -p "$OUT"
 echo "run started $(date -u +%FT%TZ), results in $OUT"
 export KRONOS_EXTRA='{"reasoning":{"enabled":false}}' KRONOS_MAX_TOKENS=4000
-for arm in slice full; do
+ARMS="${KRONOS_ARMS:-slice full}"
+for arm in $ARMS; do
   "$HERE/run_all.sh" "$T1" "$arm" "$M" "$OUT/t10_$arm.jsonl" | grep -E "^STOP" ; rc=${PIPESTATUS[0]}
   if [ "$rc" -eq 3 ]; then
     python3 -I "$HERE/report.py" "$OUT/t10_$arm.jsonl"; echo "STOP: quota or cool-down on the $arm arm; the other arm was not run."; exit 3
   fi
 done
-python3 -I "$HERE/report.py" "$OUT/t10_slice.jsonl" "$OUT/t10_full.jsonl"
+files=(); for arm in $ARMS; do files+=("$OUT/t10_$arm.jsonl"); done
+python3 -I "$HERE/report.py" "${files[@]}"
