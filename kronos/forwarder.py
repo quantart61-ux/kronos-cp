@@ -14,13 +14,13 @@ _HOP = {"host", "content-length", "connection", "keep-alive", "transfer-encoding
 
 
 class Forwarder:
-    def __init__(self, target: str, key: str):
+    def __init__(self, target: str, key: str, passthrough: bool = False):
         u = urlsplit(target)
         if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
             raise ValueError("target must be an http(s) URL without credentials")
-        if not key:
-            raise ValueError("empty key")
-        self.target, self._key = target.rstrip("/"), key
+        if passthrough == bool(key):    # exactly one: our key, or the client's own auth headers
+            raise ValueError("give a key, or passthrough of the client's auth headers, not both and not neither")
+        self.target, self._key, self.passthrough = target.rstrip("/"), key, passthrough
         self.session: aiohttp.ClientSession | None = None
 
     def app(self) -> web.Application:
@@ -42,8 +42,10 @@ class Forwarder:
         await self.session.close()
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        headers = {k: v for k, v in request.headers.items() if k.lower() not in _HOP}
-        headers["Authorization"] = f"Bearer {self._key}"
+        drop = _HOP - {"authorization", "x-api-key"} if self.passthrough else _HOP
+        headers = {k: v for k, v in request.headers.items() if k.lower() not in drop}
+        if not self.passthrough:
+            headers["Authorization"] = f"Bearer {self._key}"
         resp = None
         try:
             async with self.session.request(request.method, self.target + request.path_qs, data=await request.read(),
@@ -63,6 +65,6 @@ class Forwarder:
         return resp
 
 
-def serve(port: int = 18081) -> None:
-    target, key = os.environ.get("KRONOS_FWD_TARGET", ""), os.environ.get("KRONOS_FWD_KEY", "")
-    web.run_app(Forwarder(target, key).app(), host="127.0.0.1", port=port)   # never 0.0.0.0
+def serve(port: int = 18081, passthrough: bool = False) -> None:
+    target, key = os.environ.get("KRONOS_FWD_TARGET", ""), "" if passthrough else os.environ.get("KRONOS_FWD_KEY", "")
+    web.run_app(Forwarder(target, key, passthrough).app(), host="127.0.0.1", port=port)   # never 0.0.0.0

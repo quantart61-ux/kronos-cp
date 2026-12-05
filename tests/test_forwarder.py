@@ -116,8 +116,57 @@ def test_refuses_bad_setup():
 
 
 def test_cli_forward_refuses_without_key(monkeypatch):
+    from kronos import forwarder as fw
     from kronos.__main__ import main
     monkeypatch.delenv("KRONOS_FWD_KEY", raising=False)
     monkeypatch.setenv("KRONOS_FWD_TARGET", "https://api.example.com")
+    monkeypatch.setattr(fw.web, "run_app", lambda *a, **k: None)     # a mutant that skips the check must fail, not serve forever
     with pytest.raises(ValueError):
         main(["forward"])
+
+
+def test_passthrough_keeps_client_auth_headers():
+    up = Upstream()
+    seen = {}
+
+    async def h(request):
+        seen["auth"] = request.headers.get("Authorization")
+        seen["xkey"] = request.headers.get("x-api-key")
+        return await up.handler(request)
+
+    async def go():
+        ua = web.Application()
+        ua.router.add_route("*", "/{tail:.*}", h)
+        us = TestServer(ua, host="127.0.0.1")
+        await us.start_server()
+        f = Forwarder(f"http://127.0.0.1:{us.port}", "", passthrough=True)
+        fs = TestServer(f.app(), host="127.0.0.1")
+        await fs.start_server()
+        try:
+            async with aiohttp.ClientSession() as s:
+                async with s.post(f"http://127.0.0.1:{fs.port}/v1/messages", data=b"{}",
+                                  headers={"Authorization": "Bearer CLIENT-OAUTH", "x-api-key": "CLIENT-KEY"}) as r:
+                    return r.status
+        finally:
+            await fs.close()
+            await us.close()
+    assert run(go()) == 200
+    assert seen == {"auth": "Bearer CLIENT-OAUTH", "xkey": "CLIENT-KEY"}
+
+
+def test_passthrough_and_key_are_exclusive():
+    with pytest.raises(ValueError):
+        Forwarder("https://api.example.com", KEY, passthrough=True)
+    with pytest.raises(ValueError):
+        Forwarder("https://api.example.com", "", passthrough=False)
+
+
+def test_cli_passthrough_needs_no_key(monkeypatch):
+    from kronos import forwarder as fw
+    from kronos.__main__ import main
+    got = {}
+    monkeypatch.delenv("KRONOS_FWD_KEY", raising=False)
+    monkeypatch.setenv("KRONOS_FWD_TARGET", "https://api.example.com")
+    monkeypatch.setattr(fw.web, "run_app", lambda app, host, port: got.update(host=host, port=port))
+    assert main(["forward", "--passthrough-auth", "--port", "18082"]) == 0
+    assert got == {"host": "127.0.0.1", "port": 18082}
