@@ -363,3 +363,6 @@ Pooled over 3 runs (39 task-runs per arm): rlookup 26, full 33, rslice 12. Disco
 Rule in `docs/GATE0R_DRAFT.md` (run as written): GO needs (a) passes(rlookup) >= 0.9 x passes(full) AND (b) cost(rlookup) <= 0.7 x cost(full). (a): 26 < 0.9 x 33 = 29.7, NOT met. (b): run 1 measured 56%; runs 2 and 3 costs not read yet (they cannot change the outcome because (a) failed).
 Result under the rule: NO-GO. Planes 2 to 4 stay locked; the product is kronos-proxy (Plane 1+5). The owner confirms or overrides; an override must be recorded here as a departure from the pre-registered rule.
 What the data does and does not say: with this model (Haiku via Claude Code, thinking on), this repo and this slicer, a slice-plus-NEED context lost about 1 task in 5 of those the full context solved, at about half the cost (run 1). It does not show that no slicer could do better (the slicer misses C++ files and long tests); it is one model on one public repo.
+
+## L46. Owner confirms NO-GO (2026-12-05 13:29 local)
+The owner chose option 1: accept the Gate 0-R result of L45. Planes 2 to 4 stay locked; the T10 / Gate 0 line of work is closed. Work from here: make kronos-proxy (Plane 1+5) a usable product. The experiment code under `experiments/t10/` stays as evidence and is not extended.
