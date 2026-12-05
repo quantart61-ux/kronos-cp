@@ -354,3 +354,12 @@ Result (per task, P/F and turns used):
 - Holdout only (0830e3e, 5061dd3, e21d818, c71aca4): rlookup 2/4, full 3/4, rslice 1/4.
 Against the draft rule after run 1 (the rule pools 3 runs, so this is not the verdict): (a) passes(rlookup) 8 < 0.9 x 11 = 9.9, not met; (b) cost(rlookup) = 56% of full, met.
 Known reasons for two of the three losses (from L43 measurements, not from the model replies yet): 3a8f009's changed files are C++ that the slicer did not find; c71aca4's tests alone exceed the budget. 046457f not yet read.
+
+## L45. Gate 0-R runs 2 and 3, and the result under the pre-registered rule (2026-12-05)
+Runs 2 and 3 (same setup as L44, run back to back on the owner's WSL, output pasted 13:08 local):
+- run 2: rlookup 9/13, full 11/13, rslice 4/13; only full: 3a8f009, 046457f; only rlookup: none; McNemar p = 0.5.
+- run 3: rlookup 9/13, full 11/13, rslice 4/13; only full: c71aca4, 3a8f009; only rlookup: none; McNemar p = 0.5.
+Pooled over 3 runs (39 task-runs per arm): rlookup 26, full 33, rslice 12. Discordant pairs: only full 7, only rlookup 0 (an exact test on 0 vs 7 gives p = 0.0156, but the 3 runs reuse the same 13 tasks, so the pairs are not independent; reported, not used). Every task-run where the two arms differed went to full. 3a8f009 was lost by rlookup in all 3 runs (its changed files are C++ that the slicer does not find, L43).
+Rule in `docs/GATE0R_DRAFT.md` (run as written): GO needs (a) passes(rlookup) >= 0.9 x passes(full) AND (b) cost(rlookup) <= 0.7 x cost(full). (a): 26 < 0.9 x 33 = 29.7, NOT met. (b): run 1 measured 56%; runs 2 and 3 costs not read yet (they cannot change the outcome because (a) failed).
+Result under the rule: NO-GO. Planes 2 to 4 stay locked; the product is kronos-proxy (Plane 1+5). The owner confirms or overrides; an override must be recorded here as a departure from the pre-registered rule.
+What the data does and does not say: with this model (Haiku via Claude Code, thinking on), this repo and this slicer, a slice-plus-NEED context lost about 1 task in 5 of those the full context solved, at about half the cost (run 1). It does not show that no slicer could do better (the slicer misses C++ files and long tests); it is one model on one public repo.
