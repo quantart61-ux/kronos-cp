@@ -343,3 +343,14 @@ Also caught by `scripts/check.sh`: an old lookup mutation no longer matched the 
 `docs/GATE0R_DRAFT.md`: the proposed pre-registration (13 tasks, rlookup vs full, haiku via Claude Code, check judge, k = 3, GO if passes(rlookup) >= 0.9 x passes(full) and cost(rlookup) <= 0.7 x cost(full)). DRAFT: not in force until the owner approves it; nothing run.
 Two more stale mutations (L37 lookup lines that this change edited) were reported INVALID by `scripts/check.sh`; updated, and every mutation's sed was dry-checked to change its file before the next run (92 of 92). Final: `scripts/check.sh` exit 0, 147 tests, 92 of 92 mutations killed.
 Rule for myself from these: after editing a line, grep `scripts/mutate.sh` for it; never trust a manual mutation check without `-B`/`PYTHONDONTWRITEBYTECODE`.
+
+## L44. Gate 0-R run 1 of 3 (owner's WSL, 2026-12-05 about 09:59 to 11:15 local)
+Setup: `docs/GATE0R_DRAFT.md` as written (the owner ran it without changing the thresholds); 13 tasks; arms rlookup, full, rslice; Claude Code `haiku`, no tools; judge `./check.sh`; up to 3 turns. An earlier attempt the night before stopped when the machine was turned off; this run started fresh. A `ps` during the run showed a single `claude -p` call on c71aca4 running more than 2 minutes: normal, not a hang.
+Result (per task, P/F and turns used):
+- rlookup 8/13, cost 0.1640 USD, 316157 input tokens, 28 turns: 0830e3e P1, 5061dd3 F3, e21d818 P2, c71aca4 F3, ac860e5 P2, 3a8f009 F3, 2e4e91b P1, 555a199 P2, 7004722 P1, bff52e9 P2, b184524 P2, 0e1030e F3, 046457f F3.
+- full 11/13, cost 0.2934 USD, 542803 input tokens, 21 turns (fails 5061dd3, 0e1030e).
+- rslice 4/13, cost 0.0780 USD, 263102 input tokens, 31 turns.
+- Paired rlookup vs full: both pass 8, only rlookup 0, only full 3 (c71aca4, 3a8f009, 046457f), both fail 2; exact McNemar p = 0.25 (UNDERPOWERED).
+- Holdout only (0830e3e, 5061dd3, e21d818, c71aca4): rlookup 2/4, full 3/4, rslice 1/4.
+Against the draft rule after run 1 (the rule pools 3 runs, so this is not the verdict): (a) passes(rlookup) 8 < 0.9 x 11 = 9.9, not met; (b) cost(rlookup) = 56% of full, met.
+Known reasons for two of the three losses (from L43 measurements, not from the model replies yet): 3a8f009's changed files are C++ that the slicer did not find; c71aca4's tests alone exceed the budget. 046457f not yet read.
