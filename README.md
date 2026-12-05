@@ -1,7 +1,7 @@
 # kronos-cp: Step B (Gate 1), kronos-proxy
 
 Plane 1 (fail-closed proxy) + Plane 5 (breaker, audit ledger) of KRONOS-CP RFC v1.1, SPEC-05.
-Planes 2-4 (SPEC-02/03/04) are out of scope until Gate 0 (T10).
+Planes 2-4 (SPEC-02/03/04) stay locked: Gate 0-R ended NO-GO under its pre-registered rule (docs/LESSONS.md L45, confirmed L46).
 
 ```
 client -> 127.0.0.1:18080 kronos-proxy -> 127.0.0.1:20128 OmniRoute
