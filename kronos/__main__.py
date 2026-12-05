@@ -14,6 +14,7 @@ def main(argv=None) -> int:
     s.add_argument("--port", type=int, default=18080)
     f = sub.add_parser("forward", help="loopback forwarder; env KRONOS_FWD_TARGET and KRONOS_FWD_KEY")
     f.add_argument("--port", type=int, default=18081)
+    f.add_argument("--passthrough-auth", action="store_true", help="keep the client's own Authorization/x-api-key (no KRONOS_FWD_KEY)")
     v = sub.add_parser("verify-chain")
     v.add_argument("path")
     a = sub.add_parser("ack")
@@ -32,7 +33,7 @@ def main(argv=None) -> int:
         return 1
     if args.cmd == "forward":
         from .forwarder import serve
-        serve(args.port)
+        serve(args.port, args.passthrough_auth)
         return 0
     if args.cmd == "ack":
         req = urllib.request.Request(f"http://127.0.0.1:{args.port}/kronos/ack", method="POST",

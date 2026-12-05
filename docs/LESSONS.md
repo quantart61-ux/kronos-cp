@@ -366,3 +366,8 @@ What the data does and does not say: with this model (Haiku via Claude Code, thi
 
 ## L46. Owner confirms NO-GO (2026-12-05 13:29 local)
 The owner chose option 1: accept the Gate 0-R result of L45. Planes 2 to 4 stay locked; the T10 / Gate 0 line of work is closed. Work from here: make kronos-proxy (Plane 1+5) a usable product. The experiment code under `experiments/t10/` stays as evidence and is not extended.
+
+## L47. Forwarder pass-through of the client's own auth (for Claude Code with its subscription)
+`kronos forward --passthrough-auth` (no `KRONOS_FWD_KEY`): the client's `Authorization` and `x-api-key` go to the target unchanged; a key and pass-through cannot be combined, and one of them is required. Everything else is as L33 (loopback only, bytes unchanged, redirects refused). kronos-proxy already passes the client's auth headers when `upstream_api_key` is not set. Purpose: chain Claude Code -> kronos-proxy :18080 -> forwarder :18081 -> https://api.anthropic.com, to measure live SSE, `/v1/messages` usage and Claude Code's reaction to a 403 block.
+Tests red first (3); 2 mutations replace 1 that no longer matched. Found while checking a mutation by hand: with the key check removed, the old CLI test would call the real `web.run_app` and serve forever; the test now stubs `run_app` so such a mutant fails instead of hanging.
+Not verified: whether Claude Code with a subscription login accepts `ANTHROPIC_BASE_URL` pointing at a local proxy, and which endpoints it calls (kronos-proxy serves only POST `/v1/messages`, POST `/v1/chat/completions`, `/kronos/*`; anything else gets 404).
